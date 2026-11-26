@@ -9,12 +9,12 @@ export async function api(action, payload = {}, token) {
   } catch { throw new Error('Cannot reach the store server. Check your internet connection.'); }
   let body;
   try { body = await res.json(); } catch { throw new Error('The store server returned an invalid response.'); }
-  if (!res.ok || !body.ok) throw new Error(body.error || 'Request failed');
+  if (!res.ok || !body.ok) throw Object.assign(new Error(body.error || 'Request failed'), { status: res.status });
   return body.data;
 }
 export const imageUrl = (id) => {
   if (!id) return '';
-  if (/^https:\/\//i.test(id)) return id;
+  if (/^https:\/\//i.test(id) || /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/media\/[0-9a-f-]{36}$/i.test(id)) return id;
   return '';
 };
 export const newRef = () => (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^\w-]/g, '');

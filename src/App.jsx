@@ -1,3 +1,4 @@
+import StoreContent from './pages/StoreContent';
 import { useEffect, useState } from 'react';
 import { HashRouter, Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useShop } from './lib/store';
@@ -41,7 +42,7 @@ function Shell() {
   async function logout() {
     setSigningOut(true);
     try {
-      const { error } = await customerAuth.signOut({ scope: 'local' });
+      const { error } = await customerAuth.signOut();
       if (error) throw error;
       navigate('/account/login', { replace: true });
     } catch (issue) {
@@ -98,6 +99,7 @@ function Shell() {
                 {['login', 'register', 'check-email', 'forgot', 'reset', 'privacy'].map((page) => <Route key={page} path={`/account/${page}`} element={<Account key={page} page={page} shop={shop} settings={settings} session={session} />} />)}
                 <Route path="/account/profile/:section?" element={<AccountDashboard key={session?.user.id} session={session} logout={logout} signingOut={signingOut} theme={theme} toggleTheme={toggleTheme} />} />
                 <Route path="/pc-builder" element={session === undefined ? <Spinner label="Loading PC Builder" /> : <PcBuilder key={session?.user.id} session={session} />} />
+                <Route path="/content/:section/:slug" element={<StoreContent />} />
                 <Route path="/products" element={<Products />} />
                 <Route path="/p/:id" element={<Product />} />
                 <Route path="/cart" element={<Cart />} />

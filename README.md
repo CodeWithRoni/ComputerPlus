@@ -1,44 +1,60 @@
 # GearGrid
 
-Independent Bangladesh electronics retail website with an original visual identity, familiar marketplace navigation and **no Karvio ERP connection**.
+GearGrid is a Bangladesh electronics storefront and admin console. The app uses
+a React/Vite frontend, a Node.js API and a MySQL database.
 
-## Live
-- [Storefront](https://codewithroni.github.io/GearGrid/)
-- [Admin panel](https://codewithroni.github.io/GearGrid/admin.html)
-- API: https://ohdfalbijnqjcgtlibas.supabase.co/functions/v1/geargrid-api
+## Local setup
 
-## Repository structure
-```
-src/
-  App.jsx                Storefront navigation and routes
-  admin-main.jsx         Admin panel entry (admin.html)
-  components/            Header, footer, product cards, PC build export
-  pages/                 Storefront pages, customer account and Admin* console pages
-  lib/                   API client, cart/catalog store, auth, PC builder rules
-supabase/
-  functions/geargrid-api Supabase Edge API (storefront, customer and admin actions)
-  migrations/            PostgreSQL schema for the private geargrid schema
-android/                 WebView Android app for the storefront
-branding/                Logo and icon pack
-backend/                 Legacy Cloudflare Worker + D1 API (not used in production)
-docs/                    Built site published to GitHub Pages by CI — do not edit by hand
-.github/workflows/       GitHub Pages and Android builds
-```
+Use Node.js 22.9+ and MySQL 8.4. Create an empty database named `geargrid` and a
+MySQL account with access to it. Copy `.env.example` to `.env` and fill in the
+database credentials. Set `ADMIN_EMAIL`, `ADMIN_USERNAME` and `ADMIN_PASSWORD` to
+create the first admin. The bootstrap password can be removed from `.env` after
+initialization.
 
-## Setup
 ```sh
 npm ci
-npm run dev
+npm run db:init
 npm run build
+npm start
 ```
-Set `VITE_API_URL` in `.env.local` to override the default API for development. GitHub Pages builds on main branch pushes. See [Supabase setup](supabase/README.md) for the API and database.
 
-## Admin
-At `/admin.html`, sign in with your GearGrid admin username or email and password. Admin accounts are provisioned in [Supabase](supabase/README.md) and can manage products, inventory and orders.
+Open `http://localhost:3001/` for the storefront and
+`http://localhost:3001/admin.html` for administration. The API is at `/api`.
+`GET /health` checks the database connection and schema. For Vite hot reload,
+keep the API running, set `STORE_URL=http://localhost:5173/` before starting it,
+and run `npm run dev` in a second terminal.
 
-## Features and limitations
-Implemented: responsive catalog with category, brand, price and offer filters; search and sorting; wishlist; cart; checkout with cash on delivery or a manual bKash reference; order tracking; customer accounts (Supabase Auth) with order history, address book and saved PCs; PC Builder with socket/RAM compatibility checks and image/print export; and an admin panel for products, inventory, categories/brands (Excel import/export), attributes, orders, banners, footer, shipping, bKash, registration email, invoices and sales reports.
+Customer registration, password recovery and email changes use SMTP. Set
+`SMTP_URL` and `MAIL_FROM` to enable them. The account email template can be
+updated in the admin console. `STORE_URL` controls where email links land.
 
-Not yet implemented: reviews, coupons, product comparison, automated payment verification, attribute-based storefront filters and production rate limiting. Admin reports and customer lists cover the latest 200 orders. Do not accept real orders until checkout and stock handling have been tested.
+## Deployment
 
-The layout is independently authored; no Star Tech logos, images, or brand identity are used.
+The Node server serves the compiled storefront and admin UI from `dist/`.
+Deploy behind HTTPS and set `STORE_URL` and `PUBLIC_API_URL` to the public
+addresses. Set `HOST=0.0.0.0` where a hosting platform requires it. Keep MySQL
+credentials and SMTP settings in the server environment. The API's database
+account needs read and write access. Schema initialization also needs DDL access.
+
+For GitHub Pages, set the GitHub Actions repository variable `VITE_API_URL` to the
+public HTTPS Node API endpoint including `/api`. The Pages workflow uses that
+value when building and publishing `docs/`. Set `STORE_URL` on the Node server
+to the Pages storefront URL so browser requests and account links use that
+origin. GitHub Pages serves static files, so the Node process and MySQL require
+a separate host.
+
+## Repository layout
+
+| Path | Purpose |
+| --- | --- |
+| `src/` | Storefront, customer accounts, admin console and PC builder |
+| `backend/mysql/` | Node API, MySQL schema, authentication and database operations |
+| `android/` | Android WebView app |
+| `branding/` | Logos and platform icons |
+| `docs/` | GitHub Pages build output |
+| `supabase/` and `backend/src/` | Previous API implementations and schema history |
+
+`npm run db:init` creates tables and can be rerun. It initializes a fresh MySQL
+database. Existing Supabase products, orders, media and Auth users require a
+separate migration before switching a live store. The checked-in Android app
+loads the existing GitHub Pages URL.

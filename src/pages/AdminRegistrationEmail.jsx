@@ -10,7 +10,7 @@ const fields = [
   ['website', 'Shop website', 2000, 'url'],
 ];
 
-export default function AdminRegistrationEmail({ settings, shop, busy, upload, save, publish, canPublish }) {
+export default function AdminRegistrationEmail({ settings, shop, busy, upload, save }) {
   const [draft, setDraft] = useState(() => {
     const footer = footerSettings(settings, shop);
     return {
@@ -24,9 +24,9 @@ export default function AdminRegistrationEmail({ settings, shop, busy, upload, s
     setCopyStatus('');
     setDraft((current) => ({ ...current, [key]: value }));
   };
-  let output, preview, invalid, cleanDraft;
+  let output, preview, invalid;
   try {
-    cleanDraft = cleanRegistrationEmail(draft);
+    const cleanDraft = cleanRegistrationEmail(draft);
     output = registrationEmailTemplate(cleanDraft);
     preview = registrationEmailTemplate(cleanDraft, true).html;
   } catch (error) { invalid = error.message; }
@@ -52,8 +52,6 @@ export default function AdminRegistrationEmail({ settings, shop, busy, upload, s
       {invalid && <p className="console-alert" role="alert">{invalid}</p>}
       <div className="console-row-actions">
         <button type="submit" className="btn btn-primary" disabled={busy || Boolean(invalid)}>Save email settings</button>
-        {canPublish && <button type="button" className="btn" disabled={busy || !settings.registration_email || Boolean(invalid)
-          || Object.keys(cleanDraft).some((key) => cleanDraft[key] !== settings.registration_email[key])} onClick={publish}>Publish to Supabase</button>}
       </div>
     </form>
     <section className="console-panel console-email-preview">
@@ -61,7 +59,8 @@ export default function AdminRegistrationEmail({ settings, shop, busy, upload, s
       {output && <>
         <p className="console-email-subject"><strong>Subject</strong> {output.subject}</p>
         <iframe title="Registration email preview" sandbox="" srcDoc={preview} />
-        <p>{canPublish ? 'Save changes, then choose Publish to Supabase to update the live signup email.' : 'To activate this template, copy the subject and HTML into Supabase Authentication → Email Templates → Confirm signup, then save there.'}</p>
+
+        <p>Saved settings apply to new registration emails.</p>
         <div className="console-row-actions">
           <button type="button" className="btn" onClick={() => copy(output.subject, 'Subject')}>Copy subject</button>
           <button type="button" className="btn" onClick={() => copy(output.html, 'HTML')}>Copy HTML</button>

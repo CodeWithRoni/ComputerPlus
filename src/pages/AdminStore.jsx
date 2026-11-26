@@ -1,3 +1,4 @@
+import { imageUrl } from '../lib/api';
 import { useState } from 'react';
 
 export function ImageField({ label, value, onChange, upload, busy }) {
@@ -6,7 +7,7 @@ export function ImageField({ label, value, onChange, upload, busy }) {
       <input type="url" placeholder="https://…" value={value || ''} onChange={(event) => onChange(event.target.value)} />
     </label>
     <div className="console-media-tools">
-      {value?.startsWith('https://') && <img src={value} alt="" loading="lazy" />}
+      {imageUrl(value) && <img src={value} alt="" loading="lazy" />}
       <label className="btn console-upload">
         Upload image
         <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/x-icon,image/vnd.microsoft.icon,.ico"

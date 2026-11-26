@@ -3,7 +3,9 @@ export function httpsUrl(value) {
   if (!text) return '';
   let url;
   try { url = new URL(text); } catch { throw new Error('Enter a valid HTTPS URL'); }
-  if (url.protocol !== 'https:' || url.username || url.password || text.length > 2000)
+  const localMedia = url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname)
+    && /^\/media\/[0-9a-f-]{36}$/.test(url.pathname) && !url.search && !url.hash;
+  if ((url.protocol !== 'https:' && !localMedia) || url.username || url.password || text.length > 2000)
     throw new Error('Enter a valid HTTPS URL');
   return url.href;
 }

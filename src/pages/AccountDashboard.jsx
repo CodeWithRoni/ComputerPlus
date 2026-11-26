@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, useParams } from 'react-router-dom';
 import { RetailIcon } from '../components/retail';
 import { Spinner } from '../components/ui';
 import { api } from '../lib/api';
-import { accountRedirect, customerAuth } from '../lib/customerAuth';
+import { customerAuth } from '../lib/customerAuth';
 import { footerSettings } from '../lib/footer';
 import { fdatetime, money } from '../lib/format';
 import { useFavorites } from '../lib/favorites';
@@ -186,8 +186,8 @@ function SaveFeedback({ save }) {
     {save.error && <p className="account-error" role="alert">{save.error}</p>}</>;
 }
 
-async function updateUser(attributes, options) {
-  const { error } = await customerAuth.updateUser(attributes, options);
+async function updateUser(attributes) {
+  const { error } = await customerAuth.updateUser(attributes);
   if (error) throw error;
 }
 
@@ -205,7 +205,7 @@ function EditProfile({ user }) {
     save.run(async () => {
       if (!data.first_name || !data.last_name) throw new Error('Enter both your first and last name.');
       if (!/^\+?\d{8,15}$/.test(data.phone)) throw new Error('Enter a valid mobile number.');
-      await updateUser(emailChanged ? { data, email } : { data }, { emailRedirectTo: accountRedirect('confirmed') });
+      await updateUser(emailChanged ? { data, email } : { data });
     }, emailChanged ? 'Profile saved. Check your inbox for the email change confirmation.' : 'Your profile has been saved.');
   }}>
     <div className="account-name-fields"><Field label="First Name" name="first_name" showRequired autoComplete="given-name" maxLength={80} defaultValue={profile.first_name} />

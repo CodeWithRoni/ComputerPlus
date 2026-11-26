@@ -1,18 +1,20 @@
 import { defineConfig } from '@playwright/test';
 
-// End-to-end tests run the shop against Karvio's in-memory test backend (from the Karvio repo).
-// KARVIO_REPO points at a checkout of CodeWithRoni/karvio (default: ../karvio).
-const karvio = process.env.KARVIO_REPO || '../karvio';
+const origin = 'http://localhost:5188';
+
 export default defineConfig({
-  testDir: './test', timeout: 45000, workers: 1,
+  testDir: './test',
+  timeout: 45000,
+  workers: 1,
   use: {
-    baseURL: 'http://127.0.0.1:5188',
+    baseURL: origin,
     trace: 'retain-on-failure',
-    ...(process.env.PW_CHROMIUM ? { launchOptions: { executablePath: process.env.PW_CHROMIUM } } : {})
+    ...(process.env.PW_CHROMIUM ? { launchOptions: { executablePath: process.env.PW_CHROMIUM } } : {}),
   },
-  webServer: [
-    { command: `node ${karvio}/backend/test/server.js`, url: 'http://localhost:8787', reuseExistingServer: false },
-    { command: 'npm run dev -- --host 127.0.0.1 --port 5188 --strictPort', url: 'http://127.0.0.1:5188', reuseExistingServer: false,
-      env: { VITE_API_URL: 'http://localhost:8787', VITE_IMAGE_BASE: 'http://localhost:8787/__img/' } }
-  ]
+  webServer: {
+    command: 'npm run build && npm start',
+    url: origin + '/health',
+    env: { HOST: '127.0.0.1', PORT: '5188', STORE_URL: origin, PUBLIC_API_URL: origin },
+    reuseExistingServer: false,
+  },
 });

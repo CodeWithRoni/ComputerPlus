@@ -1,7 +1,7 @@
 import { RetailIcon } from '../components/retail';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { customerAuth, accountRedirect } from '../lib/customerAuth';
+import { customerAuth } from '../lib/customerAuth';
 import { brandIcon } from '../lib/brand';
 import { footerSettings } from '../lib/footer';
 
@@ -18,13 +18,14 @@ export function AccountCallback() {
     const action = url.searchParams.get('account');
     if (!['recovery', 'confirmed'].includes(action)) return;
     let active = true;
-    customerAuth.getSession().then(() => {
+    const params = new URLSearchParams(url.hash.slice(1));
+    customerAuth.completeEmailLink(params.get('token'), params.get('purpose')).then(({ error }) => {
       if (!active) return;
       const current = new URL(window.location.href);
       current.searchParams.delete('account');
       current.hash = '';
       window.history.replaceState(window.history.state, '', current);
-      navigate(action === 'recovery' ? '/account/reset' : '/account/login', { replace: true });
+      navigate(action === 'recovery' ? '/account/reset' : '/account/login', { replace: true, state: { linkError: error?.message } });
     });
     return () => { active = false; };
   }, [navigate]);
@@ -82,15 +83,15 @@ export default function Account({ page, shop, settings, session }) {
       let result;
       if (register) {
         const { email, ...profile } = details;
-        result = await customerAuth.signUp({ email, password, options: { data: profile, emailRedirectTo: accountRedirect('confirmed') } });
+        result = await customerAuth.signUp({ email, password, options: { data: profile } });
         if (!result.error) navigate('/account/check-email', {
           replace: true, state: { email, confirmed: Boolean(result.data.session) },
         });
       } else if (forgot) {
-        result = await customerAuth.resetPasswordForEmail(get('email').trim(), { redirectTo: accountRedirect('recovery') });
+        result = await customerAuth.resetPasswordForEmail(get('email').trim());
         if (!result.error) setMessage('If that address has an account, check your inbox for a reset link.');
       } else if (reset) {
-        result = await customerAuth.updateUser({ password });
+        result = await customerAuth.resetPassword(password);
         if (!result.error) navigate('/account/login', { replace: true });
       } else {
         const email = get('email').trim();
@@ -110,11 +111,12 @@ export default function Account({ page, shop, settings, session }) {
     <nav className="crumbs" aria-label="Breadcrumb"><Link to="/" aria-label="Home"><RetailIcon name="home-solid" size={15} /></Link><span>/</span><Link to="/account/login">Account</Link><span>/</span><span>{title}</span></nav>
     <section className="account-form" aria-labelledby="account-heading">
       <h1 id="account-heading">{title}</h1>
+      {state?.linkError && <p role="alert" className="account-error">{state.linkError}</p>}
       {page === 'privacy' ? <>
-        <p>{shop.name} uses your name, email and mobile number to manage your account and communicate with you about it. Account credentials are managed by Supabase Auth. When you place an order, your contact and delivery details are used to fulfill it.</p>
+        <p>{shop.name} uses your name, email and mobile number to manage your account and communicate with you about it. When you place an order, your contact and delivery details are used to fulfill it.</p>
         {footer.email && <p>For privacy requests, email <a href={`mailto:${footer.email}`}>{footer.email}</a>.</p>}
         <Link to="/account/register">Return to registration</Link>
-      </> : session === undefined ? <p role="status">Loading account…</p> : reset && !session ? <p>This reset link is unavailable or expired. <Link to="/account/forgot">Request a new link</Link>.</p> :
+      </> : session === undefined ? <p role="status">Loading account…</p> : reset && !customerAuth.canRecover() ? <p>This reset link is unavailable or expired. <Link to="/account/forgot">Request a new link</Link>.</p> :
         <form onSubmit={submit}>
           {register && !details ? <>
             <div className="account-name-fields">
