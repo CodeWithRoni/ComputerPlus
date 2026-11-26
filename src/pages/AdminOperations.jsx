@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { ShipmentEditor } from './AdminCommerce';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import { money, fdatetime } from '../lib/format';
 
@@ -93,4 +94,88 @@ export function MediaLibrary({ products, settings, upload, busy }) {
     </article>)}</div> : <p className="console-empty">No custom images in use yet.</p>}
     {copied === 'error' && <p role="alert">The browser could not copy the link. Open the image to copy its address.</p>}
   </section>;
+}
+
+export function OrderPreview({ order, close, statuses, updateStatus, busy, call, onShipmentSaved }) {
+  const [details, setDetails] = useState(null);
+  const [error, setError] = useState('');
+  const dialog = useRef(null);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  useEffect(() => {
+    if (!order) return;
+    let active = true;
+    api('shop.order.track', { order_no: order.order_no, phone: order.phone })
+      .then((data) => { if (active) setDetails(data); })
+      .catch((failure) => { if (active) setError(failure.message); });
+    return () => { active = false; };
+  }, [order]);
+  return <dialog ref={dialog} className="console-order-drawer" aria-labelledby="order-preview-title" onClose={close}>
+    <div className="console-panel-heading">
+      <h2 id="order-preview-title">{order?.order_no || 'Order details'}</h2>
+      <button type="button" className="btn" onClick={close}>Close</button>
+    </div>
+    {order && <>
+      <p><strong>{order.name}</strong><br />{order.phone}<br />{order.address}</p>
+      <p>{order.payment} · {order.payment_status} · {money(order.total, 'BDT')}</p>
+      <label className="field"><span>Fulfillment status</span>
+        <select value={order.status} disabled={busy} onChange={(event) => updateStatus(order, event.target.value)}>
+          {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+      </label>
+      <ShipmentEditor order={order} call={call} onSaved={onShipmentSaved} />
+      {error && <p className="console-alert" role="alert">{error}</p>}
+      {!details && !error && <p role="status">Loading order details…</p>}
+      {details && <>
+        <h3>Items</h3>
+        <ul>{details.items.map((item, index) => <li key={index}>{item.name} × {item.qty}</li>)}</ul>
+        <h3>Status timeline</h3>
+        <ol>{details.log.map(({ status, at }, index) => <li key={index}>{statuses[status] || status} · {fdatetime(at)}</li>)}</ol>
+      </>}
+    </>}
+  </dialog>;
+}
+
+export function PackingBatch({ orders, settings, clear }) {
+  const [documents, setDocuments] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const signature = JSON.stringify(orders.map((order) => order.order_no));
+  const ready = documents.length && JSON.stringify(documents.map((order) => order.order_no)) === signature;
+
+  async function prepare() {
+    setBusy(true);
+    setError('');
+    try {
+      const next = [];
+      for (const order of orders) {
+        const details = await api('shop.order.track', { order_no: order.order_no, phone: order.phone });
+        next.push({ ...order, ...details });
+      }
+      setDocuments(next);
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <div className="console-packing-batch">
+    <div className="console-toolbar">
+      <strong>{orders.length} selected</strong>
+      <button type="button" className="btn" disabled={busy} onClick={prepare}>Prepare packing slips</button>
+      {ready && <button type="button" className="btn btn-primary" onClick={() => window.print()}>Print packing slips</button>}
+      <button type="button" className="btn" onClick={clear}>Clear selection</button>
+      {busy && <span role="status">Loading packing slips…</span>}
+    </div>
+    {error && <p className="console-alert" role="alert">{error}</p>}
+    {ready ? <div className="console-packing-pages">{documents.map((order) => <article key={order.order_no}>
+      <h2>{settings.shop_name || 'GearGrid'} packing slip</h2>
+      <p><strong>{order.order_no}</strong> · {fdatetime(order.created_at)}</p>
+      <p>{order.name} · {order.phone}<br />{order.address}</p>
+      <table className="console-table"><thead><tr><th>Item</th><th>Quantity</th></tr></thead>
+        <tbody>{order.items.map((item, index) => <tr key={index}><td>{item.name}</td><td>{item.qty} {item.unit}</td></tr>)}</tbody>
+      </table>
+    </article>)}</div> : null}
+  </div>;
 }

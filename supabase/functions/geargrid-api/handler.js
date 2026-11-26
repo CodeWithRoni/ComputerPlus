@@ -6,7 +6,7 @@ const allowedPcSlots = new Set(['', 'none', ...pcSlots.map(({ id }) => id)]);
 
 const phoneNorm = (value) => String(value || '').replace(/\D/g, '').replace(/^880/, '0');
 
-export function createHandler(env, db, auth, consoleData, upload) {
+export function createHandler(env, db, auth, consoleData, upload, extensions) {
   const allowed = env.ALLOWED_ORIGIN || 'https://codewithroni.github.io';
   const defaults = {
     name: env.SHOP_NAME || 'GearGrid', open: true, currency: 'BDT',
@@ -45,22 +45,22 @@ export function createHandler(env, db, auth, consoleData, upload) {
     return { shop: configuredShop(settings), products, groups, brands, attributes, settings: storefrontSettings };
   }
 
-  async function createOrder(payload, customerId) {
+  async function createOrder(payload, customerId, preview = false) {
     const phone = phoneNorm(payload.phone);
     const name = String(payload.name || '').trim();
     const address = String(payload.address || '').trim();
     // Bots fill the hidden "company" field; people never see it.
-    if (String(payload.company || '').trim()) throw new Error('Your order could not be placed. Please try again.');
-    if (!name || !/^01[3-9]\d{8}$/.test(phone) || address.length < 8)
+    if (!preview && String(payload.company || '').trim()) throw new Error('Your order could not be placed. Please try again.');
+    if (!preview && (!name || !/^01[3-9]\d{8}$/.test(phone) || address.length < 8))
       throw new Error('Valid name, phone and address are required');
     if (!Array.isArray(payload.items) || !payload.items.length || payload.items.length > 100)
       throw new Error('Invalid cart');
     const { settings } = await consoleData('snapshot');
     const shop = configuredShop(settings);
-    if (payload.payment !== 'cod' && !(payload.payment === 'bkash' && shop.bkash.enabled))
+    if (!preview && payload.payment !== 'cod' && !(payload.payment === 'bkash' && shop.bkash.enabled))
       throw new Error('Invalid payment method');
     const clientRef = String(payload.client_ref || '');
-    if (!/^[\w-]{8,100}$/.test(clientRef)) throw new Error('Invalid checkout reference');
+    if (!preview && !/^[\w-]{8,100}$/.test(clientRef)) throw new Error('Invalid checkout reference');
     const quantities = new Map();
     for (const item of payload.items) {
       const qty = Number(item?.qty);
@@ -69,7 +69,14 @@ export function createHandler(env, db, auth, consoleData, upload) {
       quantities.set(id, (quantities.get(id) || 0) + qty);
     }
     const area = payload.area === 'outside' ? 'outside' : 'inside';
+    const coupon = String(payload.coupon || '').trim().toUpperCase();
+    if (coupon && !/^[A-Z0-9-]{3,32}$/.test(coupon)) throw new Error('Invalid coupon code');
+    if (preview) return db('quote', { delivery: shop.delivery[area], coupon, quantities: Object.fromEntries(quantities) });
+    const expectedTotal = payload.expected_total;
+    if (expectedTotal !== undefined && (typeof expectedTotal !== 'number' || !Number.isFinite(expectedTotal) || expectedTotal < 0))
+      throw new Error('Invalid checkout total');
     return db('place_order', {
+      coupon, expectedTotal,
       order_no: 'EE-' + crypto.randomUUID().slice(0, 12).toUpperCase(),
       client_ref: clientRef, name, phone, address, area,
       note: String(payload.note || '').slice(0, 300), payment: payload.payment,
@@ -78,7 +85,7 @@ export function createHandler(env, db, auth, consoleData, upload) {
     }, customerId);
   }
 
-  function admin(action, payload) {
+  function admin(action, payload, actor) {
     switch (action) {
       case 'admin.attribute.save': return consoleData('attribute_save', payload);
       case 'admin.attribute.delete': return consoleData('attribute_delete', payload);
@@ -133,6 +140,7 @@ export function createHandler(env, db, auth, consoleData, upload) {
         return consoleData('product_delete', { id });
       }
       case 'admin.products': return db('admin_products');
+      case 'admin.dashboard': return db('admin_dashboard');
       case 'admin.orders': return db('admin_orders');
       case 'admin.product.upsert': {
         const p = payload.product || {};
@@ -175,13 +183,13 @@ export function createHandler(env, db, auth, consoleData, upload) {
           id: p.id, name: p.name, sku: p.sku || '', description: p.description || '', price, stock,
           group_id: p.group_id || '', category_id: p.category_id || '', brand_id: p.brand_id || '',
           unit: p.unit || 'pcs', image: httpsUrl(p.image), active: p.active === false ? 0 : 1,
-          create_only: payload.create_only === true, expected_stock: expected, ...details,
+          create_only: payload.create_only === true, actor, expected_stock: expected, ...details,
         });
       }
       case 'admin.order.status':
         if (!['new', 'confirmed', 'shipped', 'delivered', 'cancelled'].includes(payload.status))
           throw new Error('Invalid status');
-        return db('update_order_status', { order_no: String(payload.order_no || ''), status: payload.status });
+        return db('update_order_status', { order_no: String(payload.order_no || ''), status: payload.status, actor });
       default: throw new Error('Unknown admin action');
     }
   }
@@ -194,12 +202,14 @@ export function createHandler(env, db, auth, consoleData, upload) {
     try {
       if (request.headers.get('Content-Type')?.startsWith('multipart/form-data')) {
         if (!await auth.canManage(request.headers.get('Authorization'))) return fail('Unauthorized', 401);
+        if (extensions && (await auth.adminIdentity(request.headers.get('Authorization')))?.role !== 'admin') return fail('Administrator access required', 403);
         if (Number(request.headers.get('Content-Length')) > 3 * 1024 * 1024 + 16384)
           return fail('Choose an image up to 3 MB', 413);
         return ok(await upload((await request.formData()).get('file')));
       }
       const { action, payload = {} } = await request.json();
       if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return fail('Invalid request');
+      if (action === 'shop.content' && extensions) return ok(await extensions.publishedContent(payload));
       if (action === 'shop.catalog') return ok(await catalog());
       if (action === 'shop.order.track')
         return ok(await db('track', { order_no: String(payload.order_no || ''), phone: phoneNorm(payload.phone) }));
@@ -210,6 +220,7 @@ export function createHandler(env, db, auth, consoleData, upload) {
         if (!Number.isSafeInteger(page) || page < 0 || page > 10000) return fail('Invalid order page');
         return ok(await db('customer_orders', { p_customer_id: customerId, p_page: page }));
       }
+      if (action === 'shop.order.quote' && extensions) return ok(await createOrder(payload, null, true));
       if (action === 'shop.order.create') {
         if (env.DATABASE_READ_ONLY === '1') return fail('Checkout is temporarily unavailable', 503);
         const header = request.headers.get('Authorization');
@@ -217,14 +228,39 @@ export function createHandler(env, db, auth, consoleData, upload) {
         if (header && !customerId) return fail('Please log in again before placing your order.', 401);
         return ok(await createOrder(payload, customerId));
       }
+      if (auth.customer && ((typeof action === 'string' && action.startsWith('customer.')) || action === 'admin.sign_out'))
+        return ok(await auth.customer(action, payload, request));
       if (action === 'admin.sign_in') return ok(await auth.signIn(payload.login, payload.password));
       if (action === 'admin.refresh_session') return ok(await auth.refresh(payload.refresh_token));
       if (typeof action === 'string' && action.startsWith('admin.')) {
         if (!await auth.canManage(request.headers.get('Authorization'))) return fail('Unauthorized', 401);
-        return ok(await admin(action, payload));
+        if (!extensions) return ok(await admin(action, payload));
+        const identity = await auth.adminIdentity(request.headers.get('Authorization'));
+        if (!identity) return fail('Unauthorized', 401);
+        const readonly = ['admin.store', 'admin.products', 'admin.orders', 'admin.dashboard'].includes(action);
+        const operation = action.startsWith('admin.workspace.') ? action.slice('admin.workspace.'.length) : null;
+        const commerceOperation = action.startsWith('admin.commerce.') ? action.slice('admin.commerce.'.length) : null;
+        const staffActions = {
+          orders: ['admin.order.status', 'admin.commerce.shipment', 'admin.commerce.saveShipment'],
+          inventory: ['admin.product.upsert', 'admin.commerce.inventoryHistory', 'admin.commerce.purchaseCosts', 'admin.commerce.saveInventory'],
+          finance: ['admin.commerce.sales', 'admin.commerce.shipment'],
+        };
+        const safeList = operation === 'list' && !['adminUsers', 'activity'].includes(payload.section);
+        if (!readonly && !safeList && identity.role !== 'admin' && !staffActions[identity.role]?.includes(action)) return fail('Administrator access required', 403);
+        if (operation === 'audit') return fail('Unknown action', 404);
+        const result = commerceOperation ? await extensions.commerceAdmin(commerceOperation, payload, identity.id)
+          : operation ? await extensions.workspace(operation, payload, identity.id) : await admin(action, payload, identity.id);
+        if (!readonly && operation !== 'list' && (!commerceOperation || ['saveInventory', 'saveShipment'].includes(commerceOperation))) {
+          await extensions.workspace('audit', { action }, identity.id).catch((error) => console.error(error.code || error.message));
+        }
+        return ok(result);
       }
       return fail('Unknown action', 404);
     } catch (error) {
+      if (error.code) {
+        console.error(error.code);
+        return fail('The store service is temporarily unavailable', 503);
+      }
       const message = error.message || 'Internal server error';
       if (message === 'Invalid username, email or password' || message === 'Your session has expired. Sign in again.') return fail(message, 401);
       if (message === 'Too many sign-in attempts. Try again shortly.') return fail(message, 429);

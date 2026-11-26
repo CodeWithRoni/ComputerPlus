@@ -1,120 +1,113 @@
 import { useState } from 'react';
 import { money } from '../lib/format';
+import { imageUrl } from '../lib/api';
 import { orderDate } from './AdminInsights';
 
-const dayLabel = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'short', day: 'numeric' });
-const syncLabel = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Dhaka', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true,
-});
-const dayInMs = 86400000;
+const periods = { year: 'This Year', month: 'This Month', week: 'This Week' };
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const sum = (rows, field) => rows.reduce((total, row) => total + Number(row[field] || 0), 0);
+const amount = (value) => money(value, '৳');
 
-export default function AdminOverview({
-  Icon, Status, statuses, shopName, products, orders, lowStock, threshold, lastSync, busy,
-  addProduct, openProduct, openOrders, openInventory, openReports,
-}) {
-  const counts = Object.fromEntries(Object.keys(statuses).map((status) => [status, 0]));
-  for (const order of orders) {
-    if (Object.hasOwn(counts, order.status)) counts[order.status]++;
-  }
-  const urgentStock = [...lowStock].sort((a, b) => Number(a.stock) - Number(b.stock));
-  const outOfStock = urgentStock.filter((product) => Number(product.stock) === 0).length;
-  const units = products.reduce((total, item) => total + Number(item.stock || 0), 0);
-  const metrics = [
-    { label: 'Catalog products', value: products.length, detail: `${units.toLocaleString()} units in inventory`, icon: 'box', action: () => openInventory() },
-    { label: 'Recent orders', value: orders.length, detail: 'Orders in this snapshot', icon: 'orders', action: () => openOrders() },
-    { label: 'Awaiting confirmation', value: counts.new, detail: 'Review new orders', icon: 'clock', action: () => openOrders('new') },
-    { label: 'Low stock', value: lowStock.length, detail: `${threshold} units or fewer`, icon: 'stock', action: () => openInventory('low') },
-  ];
-  return <>
-    <section className="overview-hero" aria-labelledby="overview-store">
-      <div>
-        <span className="overview-eyebrow">STORE WORKSPACE</span>
-        <h2 id="overview-store">{shopName}</h2>
-        <p>{lastSync && <>Last synced <time dateTime={lastSync.toISOString()}>{syncLabel.format(lastSync)} (Dhaka)</time></>}</p>
-      </div>
-      <div className="overview-actions">
-        <button type="button" className="btn overview-orders-button" onClick={() => openOrders()}><Icon name="orders" size={17} /> View all orders</button>
-        <button type="button" className="btn overview-add-button" disabled={busy} onClick={addProduct}><span aria-hidden="true">+</span> Add product</button>
-      </div>
-    </section>
-
-    <section className="console-stats overview-metrics" aria-label="Store snapshot">
-      {metrics.map(({ label, value, detail, icon, action }) => <button key={label} type="button" className="overview-metric" onClick={action}>
-        <div className="overview-metric-head"><span className="console-icon"><Icon name={icon} size={19} /></span><span className="overview-arrow"><Icon name="external" size={15} /></span></div>
-        <span className="overview-metric-label">{label}</span><strong>{value.toLocaleString()}</strong><small>{detail}</small>
-      </button>)}
-    </section>
-
-    <div className="overview-grid">
-      <SalesChart orders={orders} lastSync={lastSync} openReports={openReports} />
-      <section className="console-panel overview-panel" aria-labelledby="overview-fulfillment">
-        <div className="console-panel-heading"><div><h2 id="overview-fulfillment">Order fulfillment</h2><p>Status across the latest {orders.length} orders.</p></div></div>
-        <div className="overview-fulfillment-list">{Object.entries(statuses).map(([status, label]) => {
-          const count = counts[status];
-          return <button key={status} type="button" className="overview-status-row" onClick={() => openOrders(status)}>
-            <span className="overview-status-label"><span className="overview-dot" data-status={status} />{label}</span>
-            <span className="overview-track" aria-hidden="true"><span data-status={status} style={{ width: `${orders.length ? count / orders.length * 100 : 0}%` }} /></span>
-            <strong>{count}</strong>
-          </button>;
-        })}</div>
-      </section>
-
-      <section className="console-panel overview-panel">
-        <div className="console-panel-heading"><div><h2>Recent orders</h2><p>Open an order to review its details and status.</p></div></div>
-        {orders.length > 0 ? <div className="console-table-scroll" tabIndex={0} role="region" aria-label="Recent orders table">
-          <table className="console-table overview-table">
-            <thead><tr><th scope="col">Order</th><th scope="col">Status</th><th scope="col">Total</th></tr></thead>
-            <tbody>{orders.slice(0, 5).map((order) => <tr key={order.order_no}>
-              <td><button className="overview-order-link" type="button" onClick={() => openOrders('all', order.order_no)}>{order.order_no}</button><small>{order.name}</small></td>
-              <td><Status value={order.status} /></td><td>{money(order.total, 'BDT')}</td>
-            </tr>)}</tbody>
-          </table>
-        </div> : <p className="console-empty">New orders will appear here.</p>}
-      </section>
-
-      <section className="console-panel overview-panel">
-        <div className="console-panel-heading"><div><h2>Low stock alerts</h2><p>Out-of-stock products appear first.</p></div>
-          <div className="console-row-actions">
-            {outOfStock > 0 && <button type="button" className="btn" onClick={() => openInventory('out')}>Out of stock ({outOfStock})</button>}
-            <button type="button" className="btn" onClick={() => openInventory('low')}>Manage stock</button>
-          </div></div>
-        {urgentStock.length ? urgentStock.slice(0, 5).map((product) => <div className="console-row" key={product.id}>
-          <button type="button" className="overview-order-link" disabled={busy} onClick={() => openProduct(product)}>{product.name}</button>
-          <Status value={Number(product.stock) === 0 ? 'cancelled' : 'new'} label={Number(product.stock) === 0 ? 'Out of stock' : `${product.stock} left`} />
-        </div>) : <p className="console-empty">No products at or below {threshold} units.</p>}
-      </section>
-    </div>
-  </>;
+function dateBuckets(period, rows) {
+  const today = new Date(orderDate(new Date()) + 'T00:00:00Z');
+  const year = today.getUTCFullYear();
+  const month = today.getUTCMonth();
+  const start = new Date(today);
+  if (period === 'week') start.setUTCDate(today.getUTCDate() - (today.getUTCDay() + 6) % 7);
+  const length = period === 'year' ? 12 : period === 'week' ? 7 : new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return Array.from({ length }, (_, index) => {
+    const date = period === 'week' ? new Date(start.getTime() + index * 86400000) : new Date(Date.UTC(year, period === 'year' ? index : month, period === 'year' ? 1 : index + 1));
+    const key = date.toISOString().slice(0, period === 'year' ? 7 : 10);
+    return {
+      key,
+      label: period === 'year' ? months[index] : period === 'week' ? date.toLocaleDateString('en', { weekday: 'short', timeZone: 'UTC' }) : String(index + 1),
+      rows: rows.filter((row) => row.day.startsWith(key)),
+    };
+  });
 }
 
-function SalesChart({ orders, lastSync, openReports }) {
-  const [period, setPeriod] = useState(7);
-  const today = Date.parse(orderDate(lastSync || Date.now()));
-  const days = Array.from({ length: period }, (_, index) => new Date(today - (period - 1 - index) * dayInMs).toISOString().slice(0, 10));
-  const totals = new Map(days.map((day) => [day, 0]));
-  for (const order of orders) {
-    if (order.status !== 'delivered') continue;
-    const day = orderDate(order.created_at);
-    if (totals.has(day)) totals.set(day, totals.get(day) + Number(order.total || 0));
-  }
-  const values = [...totals.values()];
-  const peak = Math.max(0, ...values);
-  const amount = values.reduce((sum, value) => sum + value, 0);
-  const tickDays = period === 7 ? days : [days[0], days[9], days[19], days[29]];
-  return <section className="console-panel overview-panel overview-sales" aria-labelledby="overview-sales">
-    <div className="console-panel-heading"><div><h2 id="overview-sales">Delivered sales</h2><p>By order placement date, Dhaka time. Uses the latest {orders.length} orders.</p></div>
-      <div className="overview-period" role="group" aria-label="Sales date range">{[7, 30].map((days) => <button type="button" key={days} aria-pressed={period === days} onClick={() => setPeriod(days)}>{days} days</button>)}</div>
-    </div>
-    <div className="overview-sales-total"><strong>{money(amount, 'BDT')}</strong><span>Delivered order value</span></div>
-    {peak ? <div className="overview-plot">
-      <div className="overview-bars" aria-hidden="true" style={{ '--chart-days': period }}>
-        {[...totals].map(([day, value]) => <div key={day} className="overview-bar-cell" title={`${dayLabel.format(new Date(day))}: ${money(value, 'BDT')}`}><div className="overview-bar" style={{ height: `${value / peak * 100}%` }} /></div>)}
-      </div>
-      <div className="overview-ticks" aria-hidden="true">{tickDays.map((day) => <span key={day}>{dayLabel.format(new Date(day))}</span>)}</div>
-      <details className="overview-chart-details"><summary>Daily values</summary><dl>
-        {[...totals].map(([day, value]) => <div key={day}><dt>{dayLabel.format(new Date(day))}</dt><dd>{money(value, 'BDT')}</dd></div>)}
-      </dl></details>
-    </div> : <p className="overview-chart-empty">No delivered sales in the last {period} days.</p>}
-    <button type="button" className="overview-order-link" onClick={openReports}>Open sales reports <span aria-hidden="true">→</span></button>
+function Section({ title, icon, Icon, action, children }) {
+  return <section className="business-panel">
+    <header className="business-panel-header"><h2>{icon && <Icon name={icon} size={20} />}{title}</h2>{action}</header>
+    {children}
   </section>;
+}
+
+function Stat({ icon, Icon, label, value, action }) {
+  const Tag = action ? 'button' : 'div';
+  return <Tag className="business-stat" {...(action && { type: 'button', onClick: action })}>
+    <span className="business-symbol"><Icon name={icon} size={21} /></span><span>{label}</span><strong>{value}</strong>
+  </Tag>;
+}
+
+function Chart({ title, Icon, rows, period, earnings = false }) {
+  const buckets = dateBuckets(period, rows).map(({ rows: bucketRows, ...bucket }) => {
+    const delivered = bucketRows.filter(({ status }) => status === 'delivered');
+    return { ...bucket, value: earnings ? sum(delivered, 'total') : sum(bucketRows, 'count') };
+  });
+  const max = Math.max(earnings ? 100 : 1, ...buckets.map(({ value }) => value));
+  return <Section title={title} icon="nav-financials" Icon={Icon}>
+    <p className="business-chart-key"><span /> {earnings ? 'Delivered sales' : 'Orders placed'}</p>
+    <div className="business-chart" role="group" aria-label={title}>
+      {buckets.map(({ key, label, value }, index) => <div className="business-chart-column" key={key}>
+        <div className="business-chart-slot" title={key + ' · ' + (earnings ? amount(value) : value + ' orders')}>
+          <span style={{ height: (value / max) * 100 + '%' }} />
+        </div>
+        <small>{period !== 'month' || index % 5 === 0 ? label : ''}</small>
+      </div>)}
+    </div>
+  </Section>;
+}
+
+function Ranking({ title, action, children, empty = 'No data yet.' }) {
+  return <article className="business-ranking"><header><h3>{title}</h3>{action && <button type="button" onClick={action}>View All</button>}</header>
+    {children || <p className="business-empty">{empty}</p>}
+  </article>;
+}
+
+export default function AdminOverview({ analytics, lowStock, Icon, openOrders, openInventory, openCustomers }) {
+  const [period, setPeriod] = useState('month');
+  const { daily = [], topCustomers = [], topProducts = [] } = analytics || {};
+  const buckets = dateBuckets(period, daily);
+  const selected = buckets.flatMap(({ rows }) => rows);
+  const from = period === 'year' ? buckets[0].key + '-01' : buckets[0].key;
+  const to = period === 'year' ? buckets.at(-1).key + '-31' : buckets.at(-1).key;
+  const delivered = selected.filter(({ status }) => status === 'delivered');
+  const pending = selected.filter(({ status }) => status === 'new');
+  return <div className="business-overview">
+    <Section title="Store performance" icon="nav-dashboard" Icon={Icon} action={
+      <select aria-label="Dashboard period" value={period} onChange={(event) => setPeriod(event.target.value)}>
+        {Object.entries(periods).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select>
+    }>
+      <div className="business-four">
+        <Stat Icon={Icon} icon="nav-financials" label="Delivered sales" value={amount(sum(delivered, 'total'))} />
+        <Stat Icon={Icon} icon="clock" label="Pending orders" value={sum(pending, 'count')} action={() => openOrders('new', from, to)} />
+        <Stat Icon={Icon} icon="orders" label="Orders placed" value={sum(selected, 'count')} action={() => openOrders('all', from, to)} />
+        <Stat Icon={Icon} icon="nav-financials" label="Outstanding COD" value={amount(sum(selected, 'cod_balance'))} />
+      </div>
+    </Section>
+    <Section title="Needs attention" icon="clock" Icon={Icon}>
+      <div className="business-pair">
+        <Stat Icon={Icon} icon="orders" label="All pending orders" value={sum(daily.filter(({ status }) => status === 'new'), 'count')} action={() => openOrders('new')} />
+        <Stat Icon={Icon} icon="nav-catalog" label="Current low stock" value={lowStock.length} action={() => openInventory(true)} />
+      </div>
+    </Section>
+    <div className="business-pair">
+      <Chart title="Orders placed" Icon={Icon} rows={daily} period={period} />
+      <Chart title="Delivered sales" Icon={Icon} rows={daily} period={period} earnings />
+    </div>
+    <Section title="Lifetime rankings">
+      <div className="business-pair">
+        <Ranking title="Top customers" action={openCustomers}>{topCustomers.length > 0 && <ul className="business-ranking-list">{topCustomers.map(({ name, orders }, index) =>
+          <li key={index}><span className="business-symbol"><Icon name="user" size={18} /></span><strong>{name}</strong><small>{orders} orders</small></li>)}</ul>}</Ranking>
+        <Ranking title="Top selling products" action={openInventory} empty="No delivered product sales yet.">
+          {topProducts.length > 0 && <ul className="business-product-grid">{topProducts.map(({ id, image, name, total, sold }) => <li key={id}>
+            {imageUrl(image) ? <img src={imageUrl(image)} alt="" loading="lazy" /> : <span className="business-symbol"><Icon name="box" size={20} /></span>}
+            <strong>{name}</strong><b>{amount(total)}</b><small>{sold} sold</small>
+          </li>)}</ul>}
+        </Ranking>
+      </div>
+    </Section>
+  </div>;
 }

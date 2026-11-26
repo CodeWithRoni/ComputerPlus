@@ -1,0 +1,140 @@
+import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { extname } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { createHandler } from '../../supabase/functions/geargrid-api/handler.js';
+import { readMedia } from '../../supabase/functions/geargrid-api/media.js';
+import { createAuth } from './auth.js';
+import { pool, query } from './connection.js';
+import { storeData } from './orders.js';
+import { workspace, publishedContent } from './workspace.js';
+import { commerceAdmin } from './commerce-admin.js';
+import { consoleData } from './console.js';
+
+const env = process.env;
+const port = Number(env.PORT || 3001);
+const publicUrl = new URL(env.PUBLIC_API_URL || `http://localhost:${port}`);
+const origin = new URL(env.STORE_URL || publicUrl).origin;
+const config = { ...env, STORE_URL: env.STORE_URL || publicUrl.href, ALLOWED_ORIGIN: origin, GEARGRID_AUTH_CONFIG_TOKEN: '' };
+const auth = createAuth(config);
+const handle = createHandler(config, storeData, auth, consoleData, async (file) => {
+  const { type, bytes } = await readMedia(file);
+  const id = randomUUID();
+  await query(pool, 'INSERT INTO media VALUES (?, ?, ?)', [id, type, Buffer.from(bytes)]);
+  return { url: new URL('/media/' + id, publicUrl).href };
+}, { workspace, publishedContent, commerceAdmin });
+
+const attempts = new Map();
+const windowMs = 15 * 60 * 1000;
+setInterval(() => {
+  for (const [key, value] of attempts) if (value.until <= Date.now()) attempts.delete(key);
+}, windowMs).unref();
+
+function rateLimited(address) {
+  let entry = attempts.get(address);
+  if (!entry || entry.until <= Date.now()) {
+    if (attempts.size >= 10000 && !entry) return true;
+    entry = { count: 0, until: Date.now() + windowMs };
+    attempts.set(address, entry);
+  }
+  return ++entry.count > 30;
+}
+
+function failure(res, status, error) {
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': origin, Vary: 'Origin' });
+  res.end(JSON.stringify({ ok: false, error }));
+}
+
+const staticTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+};
+
+async function staticFile(req, res, path) {
+  if (!['GET', 'HEAD'].includes(req.method)) return false;
+  const file = path === '/' ? 'index.html' : path.slice(1);
+  const extension = extname(file);
+  if (!Object.hasOwn(staticTypes, extension) || !/^(?:assets\/)?[a-z0-9_.-]+$/i.test(file)) return false;
+  const url = new URL('../../dist/' + file, import.meta.url);
+  const info = await stat(url).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  if (!info?.isFile()) return false;
+  res.writeHead(200, {
+    'Content-Type': staticTypes[extension], 'Content-Length': info.size,
+    'Cache-Control': file.startsWith('assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  if (req.method === 'HEAD') res.end();
+  else await pipeline(createReadStream(url), res);
+  return true;
+}
+
+const server = createServer(async (req, res) => {
+  try {
+    const path = new URL(req.url, 'http://localhost').pathname;
+    const media = /^\/media\/([0-9a-f-]{36})$/.exec(path);
+    if (media && ['GET', 'HEAD'].includes(req.method)) {
+      const [file] = await query(pool, 'SELECT content_type, content FROM media WHERE id = ?', [media[1]]);
+      if (!file) return failure(res, 404, 'Image not found');
+      res.writeHead(200, { 'Content-Type': file.content_type, 'Content-Length': file.content.length,
+        'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(req.method === 'HEAD' ? undefined : file.content);
+    }
+    if (path === '/health' && req.method === 'GET') {
+      const [settings] = await query(pool, 'SELECT singleton FROM store_settings WHERE singleton = 1');
+      if (!settings) return failure(res, 503, 'Database initialization required');
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      return res.end('{"ok":true}');
+    }
+    if (path !== '/api') {
+      if (!await staticFile(req, res, path)) failure(res, 404, 'Not found');
+      return;
+    }
+    if (req.headers.origin && req.headers.origin !== origin) return failure(res, 403, 'Origin not allowed');
+    const options = { method: req.method, headers: req.headers };
+    if (req.method === 'POST') {
+      const multipart = req.headers['content-type']?.startsWith('multipart/form-data');
+      const max = multipart ? 3 * 1024 * 1024 + 16384 : 128 * 1024;
+      if (Number(req.headers['content-length']) > max) return failure(res, 413, 'Request is too large');
+      const chunks = [];
+      let length = 0;
+      for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+        length += chunk.length;
+        if (length > max) {
+          res.setHeader('Connection', 'close');
+          return failure(res, 413, 'Request is too large');
+        }
+        chunks.push(chunk);
+      }
+      options.body = Buffer.concat(chunks);
+      if (!multipart) {
+        let action;
+        try { action = JSON.parse(options.body).action; }
+        catch { return failure(res, 400, 'Invalid request'); }
+        if (['admin.sign_in', 'customer.sign_in', 'customer.register', 'customer.forgot', 'customer.callback'].includes(action)
+          && rateLimited(req.socket.remoteAddress)) return failure(res, 429, 'Too many attempts. Try again shortly.');
+      }
+    }
+    const response = await handle(new Request('http://localhost/api', options));
+    res.writeHead(response.status, Object.fromEntries(response.headers));
+    if (response.body) await pipeline(Readable.fromWeb(response.body), res);
+    else res.end();
+  } catch (error) {
+    if (res.destroyed) return;
+    console.error(error.code || error.message);
+    if (!res.headersSent) failure(res, 503, 'The store service is temporarily unavailable');
+    else res.destroy();
+  }
+});
+
+server.listen(port, env.HOST || '127.0.0.1', () => console.log(`GearGrid API listening on port ${port}`));

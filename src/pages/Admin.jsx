@@ -7,11 +7,13 @@ import { useShop } from '../lib/store';
 import { money } from '../lib/format';
 import { ImageField, StoreSettings } from './AdminStore';
 import AdminFooter from './AdminFooter';
-import AdminNavigation from './AdminNavigation';
+import AdminNavigation, { adminPageTitles } from './AdminNavigation';
+import AdminWorkspace from './AdminWorkspace';
 import AdminUtilities from './AdminUtilities';
 import AdminOverview from './AdminOverview';
-import { Customers, SalesReport } from './AdminInsights';
-import { LiveMonitoring, MediaLibrary, OrderDocuments } from './AdminOperations';
+import { CommerceReports, InventoryEditor } from './AdminCommerce';
+import { Customers, orderDate } from './AdminInsights';
+import { LiveMonitoring, MediaLibrary, OrderDocuments, OrderPreview, PackingBatch } from './AdminOperations';
 import { pcSlots } from '../lib/pcBuilder';
 import { brandIcon, brandLogo, brandName } from '../lib/brand';
 
@@ -23,20 +25,27 @@ const productFields = [
   ['stock', 'Stock quantity', true, 'number'],
 ];
 const paths = {
+  'nav-dashboard': 'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 8h18M8 17v-3m4 3v-5m4 5v-7',
+  'nav-catalog': 'm12 3 9 4.5v9L12 21l-9-4.5v-9L12 3Zm0 18v-9m-9-4.5 9 4.5 9-4.5M7.5 5.3l9 4.5',
+  'nav-orders': 'M3 5h11v12H3zM14 9h4l3 4v4h-2m-5 0h1M7 17h4m3-4h7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
+  'nav-crm': 'M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-6a4 4 0 0 1 4 4v2M12.5 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM16 4a3.5 3.5 0 0 1 0 7',
+  'nav-marketing': 'M4 9h4l12-5v14l-12-5H4a2 2 0 0 1 0-4Zm4 0v4m-3 0 2 6h4l-2-5m11-5 2 1v2l-2 1',
+  'nav-content': 'M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm10 0v5h5M8 12h8m-8 4h8m-8 2h4',
+  'nav-financials': 'M3 4v16h18M7 15l5-5 4 2 5-6m-5 0h5v5',
+  'nav-settings': 'M7 3v4m0 5v9m5-18v9m0 5v4m5-18v2m0 5v11M4 7h6v5H4zM9 12h6v5H9zm5-7h6v5h-6z',
+  'nav-access': 'M12 22s7-3.5 7-10V5l-7-3-7 3v7c0 6.5 7 10 7 10Zm0-13a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm0 4v3',
+  'nav-maintenance': 'M14.7 6.3a5 5 0 0 0-6.1 6.1l-4.9 4.9a2.1 2.1 0 1 0 3 3l4.9-4.9a5 5 0 0 0 6.1-6.1L15 12l-3-3 2.7-2.7ZM18 3v3m-1.5-1.5h3M21 15v4m-2-2h4',
+  storefront: 'M4 10v10h16V10M3 10l2-6h14l2 6M3 10a3 3 0 0 0 5 2 3 3 0 0 0 4 0 3 3 0 0 0 4 0 3 3 0 0 0 5-2M9 20v-5h6v5',
+  signout: 'M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m-1-8h11m-4-4 4 4-4 4',
   chevron: 'm6 9 6 6 6-6',
-  shield: 'M12 22s7-3.5 7-10V5l-7-3-7 3v7c0 6.5 7 10 7 10Zm-3-10 2 2 4-4',
-  maintenance: 'M12 8v4l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
   dashboard: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   box: 'm12 3 9 4.5v9L12 21l-9-4.5v-9L12 3Zm0 18v-9m-9-4.5 9 4.5 9-4.5M7.5 5.3l9 4.5',
   stock: 'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-8 0v6',
   orders: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h6',
   clock: 'M12 8v5l3 2m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
   refresh: 'M20 7v5h-5M4 17v-5h5m-4-1a7 7 0 0 1 12-5l3 4M4 14l3 4a7 7 0 0 0 12-5',
-  lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2',
   settings: 'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-8 0v6',
-  footer: 'M3 4h18v16H3zM3 14h18M8 17h8',
   user: 'M4 21v-2a8 8 0 0 1 16 0v2M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
-  gift: 'M4 10h16v11H4zM3 7h18v4H3zM12 7v14',
   reports: 'M4 3v17h16M8 17v-5m5 5V8m5 9V5',
   menu: 'M4 6h16M4 12h16M4 18h16',
   branches: 'M6 4h5v5H6zM14 15h5v5h-5zM6 15h5v5H6zM8.5 9v6m0-3h8v3',
@@ -98,7 +107,7 @@ async function renewSession(session) {
 
 function dashboardData(token) {
   return Promise.all([
-    request(token, 'admin.products'), request(token, 'admin.orders'), request(token, 'admin.store'),
+    request(token, 'admin.products'), request(token, 'admin.orders'), request(token, 'admin.store'), request(token, 'admin.dashboard'),
   ]);
 }
 
@@ -211,6 +220,18 @@ export default function Admin() {
   useEffect(() => {
     document.title = ready ? 'GearGrid | Admin Dashboard' : 'GearGrid | Admin Login';
   }, [ready]);
+  const [collapsed, setCollapsed] = useState(false);
+  const [globalQuery, setGlobalQuery] = useState('');
+  const [brandFilter, setBrandFilter] = useState('');
+  const [shipmentFilter, setShipmentFilter] = useState('');
+  const [paymentFilter, setPaymentFilter] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [preview, setPreview] = useState('');
+  const [selectedProducts, setSelectedProducts] = useState([]);
+  const [inventoryEdit, setInventoryEdit] = useState([]);
+  const commerce = useCallback((action, payload) => request(token, 'admin.commerce.' + action, payload), [token]);
+  const [selectedOrders, setSelectedOrders] = useState([]);
   const [tab, setTab] = useState('overview');
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -223,11 +244,13 @@ export default function Admin() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [analytics, setAnalytics] = useState(null);
   const [lastSync, setLastSync] = useState(null);
   const refreshShop = useShop((state) => state.load);
   const shop = useShop((state) => state.catalog?.shop);
 
-  const applyDashboard = useCallback(([nextProducts, nextOrders, nextStore]) => {
+  const applyDashboard = useCallback(([nextProducts, nextOrders, nextStore, nextAnalytics]) => {
+    setAnalytics(nextAnalytics);
     setProducts(nextProducts);
     setOrders(nextOrders);
     setStore(nextStore);
@@ -262,7 +285,7 @@ export default function Admin() {
     return () => { active = false; };
   }, [session, token, ready, restoreAttempt, applyDashboard]);
 
-  // Supabase access tokens last about an hour; renew shortly before expiry so admins stay signed in.
+  // Admin access tokens last about an hour; renew shortly before expiry so admins stay signed in.
   const [renewAttempt, setRenewAttempt] = useState(0);
   useEffect(() => {
     if (!ready || !session?.refresh_token || !session.expires_at) return;
@@ -346,11 +369,27 @@ export default function Admin() {
     if (section !== tab) window.scrollTo(0, 0);
     setTab(section);
     setCatalogFilter('');
+    setBrandFilter('');
+    setStockFilter('all');
+    setOrderFilter('all');
+    setPaymentFilter('');
+    setShipmentFilter('');
+    setFrom('');
+    setTo('');
+    setInventoryEdit([]);
+    setSelectedProducts([]);
+    setSelectedOrders([]);
     setQuery('');
     setError('');
     setNotice('');
   };
-  const lock = () => {
+  const lock = async () => {
+    try {
+      await request(token, 'admin.sign_out', { refresh_token: session?.refresh_token });
+    } catch (failure) {
+      setError(failure.message);
+      return;
+    }
     saveSession(null);
     setSession(null);
     setRestoring(false);
@@ -408,19 +447,30 @@ export default function Admin() {
     (group.categories || []).map((category) => [JSON.stringify([group.id, category.id]), category.name])));
   const filteredProducts = products.filter((product) =>
     (!catalogFilter || catalogFilter === JSON.stringify([product.group_id]) || catalogFilter === JSON.stringify([product.group_id, product.category_id])) &&
+    (!brandFilter || product.brand_id === brandFilter) &&
     (stockFilter === 'all' || (stockFilter === 'out' ? Number(product.stock) === 0 : Number(product.stock) <= threshold))
     && matches([product.name, product.id, product.sku, brandNames[product.brand_id], groupNames[product.group_id], categoryNames[JSON.stringify([product.group_id, product.category_id])]]));
-  const filteredOrders = orders.filter((order) => (orderFilter === 'all' || order.status === orderFilter) && matches([order.order_no, order.name, order.phone]));
+  const filteredOrders = orders.filter((order) => {
+    const day = orderDate(order.created_at);
+    return (orderFilter === 'all' || order.status === orderFilter)
+      && (!shipmentFilter || (order.shipment_status || 'Unassigned') === shipmentFilter)
+      && (!paymentFilter || order.payment === paymentFilter)
+      && (!from || day >= from) && (!to || day <= to)
+      && matches([order.order_no, order.name, order.phone, order.tracking, order.courier]);
+  });
+  const globalTerm = globalQuery.trim().toLowerCase();
+  const globalMatches = (values) => values.some((value) => String(value || '').toLowerCase().includes(globalTerm));
+  const searchResults = globalTerm ? [
+    ...orders.filter((order) => globalMatches([order.order_no, order.phone, order.name, order.tracking])).slice(0, 5)
+      .map((order) => ({ key: 'order-' + order.order_no, title: order.order_no, detail: order.name,
+        open: () => { switchSection('orders'); setPreview(order.order_no); } })),
+    ...products.filter((product) => globalMatches([product.name, product.sku, product.id])).slice(0, 5)
+      .map((product) => ({ key: 'product-' + product.id, title: product.name, detail: product.sku,
+        open: () => { switchSection('products'); openEditor(product); } })),
+  ] : [];
   const lowStock = products.filter((product) => Number(product.stock) <= threshold);
-  const heading = {
-    ledger: 'Order Payment Ledger', gateways: 'Payment Gateways', shipping: 'Shipping & Zones', cache: 'Storefront Cache',
-    overview: 'Dashboard overview', products: 'Products & inventory', orders: 'All Orders',
-    registrationEmail: 'Registration Email',
-    taxonomy: 'Categories & Subcategories', settings: 'General Settings',
-    footer: 'Footer Settings', banners: 'Flash Sales & Banners', customers: 'Customer Directory',
-    reports: 'Sales Reports', health: 'System Health', monitoring: 'Live Monitoring',
-    documents: 'Invoices & Slips', segments: 'Customer Segments', media: 'Media Library',
-  };
+  const workspacePage = ['returns', 'tickets', 'coupons', 'campaigns', 'pages', 'articles', 'taxShipping', 'payouts',
+    'taxRules', 'notifications', 'adminUsers', 'roles', 'activity', 'backup'].includes(tab);
   const description = {
     ledger: 'Review recorded payment methods and statuses for recent orders.',
     gateways: 'Manage the payment methods enabled at checkout.',
@@ -443,35 +493,48 @@ export default function Admin() {
     health: 'Check when this session last synchronized with the store API.',
   };
 
-  return <div className="console-shell">
+  return <div className="console-shell" data-collapsed={collapsed}>
     <aside className="console-sidebar">
       <Brand />
       <AdminNavigation current={tab} select={switchSection} Icon={Icon} />
       <div className="console-sidebar-actions">
-        <a href="./"><Icon name="external" size={17} /> <span>View storefront</span></a>
-        <button type="button" onClick={lock} disabled={busy}><Icon name="lock" size={17} /> <span>Sign out</span></button>
+        <a href="./"><Icon name="storefront" size={19} /> <span>View storefront</span></a>
+        <button type="button" onClick={lock} disabled={busy}><Icon name="signout" size={19} /> <span>Sign out</span></button>
       </div>
     </aside>
 
     <main className="console-main">
+      <div className="console-topbar">
+        <button type="button" className="btn console-collapse" aria-controls="admin-menu" aria-expanded={!collapsed}
+          onClick={() => setCollapsed(!collapsed)}><Icon name="menu" size={18} /> {collapsed ? 'Expand menu' : 'Collapse menu'}</button>
+        <div className="console-global-search" onKeyDown={(event) => { if (event.key === 'Escape') setGlobalQuery(''); }}>
+          <input type="search" aria-label="Search orders and products" placeholder="Order number, phone or SKU"
+            value={globalQuery} onChange={(event) => setGlobalQuery(event.target.value)} />
+          {globalTerm && <div className="console-search-results">{searchResults.length ? searchResults.map((result) =>
+            <button type="button" key={result.key} onClick={() => { result.open(); setGlobalQuery(''); }}>
+              <strong>{result.title}</strong><small>{result.detail}</small>
+            </button>) : <p>No matching orders or products.</p>}</div>}
+        </div>
+        <button type="button" className="btn" onClick={() => switchSection('notifications')}>Notifications</button>
+      </div>
       <header className="console-page-heading" data-overview={tab === 'overview'}>
-        <div><span className="console-kicker">STORE MANAGEMENT</span><h1>{heading[tab]}</h1><p>{description[tab]}</p></div>
+        <div>{tab !== 'overview' && <span className="console-kicker">STORE MANAGEMENT</span>}<h1>{tab === 'overview' ? 'Overview' : adminPageTitles[tab]}</h1><p>{tab === 'overview' ? 'Monitor your business analytics and statistics.' : description[tab]}</p></div>
         <button type="button" className="btn" disabled={busy} onClick={() => run(() => refresh())}><Icon name="refresh" size={17} /> {busy ? 'Working…' : 'Refresh'}</button>
       </header>
       {error && !editor && <p className="console-alert" role="alert">{error}</p>}
       {notice && <p className="console-notice" role="status">{notice}</p>}
 
-      {['ledger', 'gateways', 'shipping', 'cache'].includes(tab) ? <AdminUtilities key={tab} tab={tab} orders={orders} busy={busy} save={(action, draft) => changeStore(action, draft, 'Checkout settings saved')} />
-        : tab === 'overview' ? <AdminOverview Icon={Icon} Status={Status} statuses={statuses} shopName={store.settings.shop_name || brandName}
-        products={products} orders={orders} lowStock={lowStock} threshold={threshold} lastSync={lastSync} busy={busy}
-        addProduct={() => openEditor()} openProduct={openEditor}
-        openOrders={(filter = 'all', search = '') => { switchSection('orders'); setOrderFilter(filter); setQuery(search); }}
-        openInventory={(filter = 'all') => { switchSection('products'); setStockFilter(filter); }}
-        openReports={() => switchSection('reports')} />
+      {workspacePage ? <AdminWorkspace key={tab} tab={tab} token={token} request={request} />
+        : ['ledger', 'gateways', 'shipping', 'cache'].includes(tab) ? <AdminUtilities key={tab} tab={tab} orders={orders} busy={busy} save={(action, draft) => changeStore(action, draft, 'Checkout settings saved')} />
+        : tab === 'overview' ? <AdminOverview Icon={Icon} analytics={analytics} lowStock={lowStock}
+          openOrders={(filter = 'all', start = '', end = '') => {
+            switchSection('orders'); setOrderFilter(filter); setFrom(start); setTo(end);
+          }}
+          openInventory={(low = false) => { switchSection('products'); if (low === true) setStockFilter('low'); }} openCustomers={() => switchSection('customers')} />
         : tab === 'monitoring' ? <LiveMonitoring orders={orders} lowStock={lowStock} lastSync={lastSync} busy={busy} refresh={() => run(() => refresh())} />
         : tab === 'documents' ? <OrderDocuments orders={orders} settings={store.settings} />
         : tab === 'media' ? <MediaLibrary products={products} settings={store.settings} upload={upload} busy={busy} />
-        : tab === 'customers' || tab === 'segments' ? <Customers key={tab} orders={orders} segmented={tab === 'segments'} /> : tab === 'reports' ? <SalesReport orders={orders} /> : tab === 'health' ? (
+        : tab === 'customers' || tab === 'segments' ? <Customers key={tab} orders={orders} segmented={tab === 'segments'} /> : tab === 'reports' ? <CommerceReports call={commerce} /> : tab === 'health' ? (
         <section className="console-panel"><h2>Store API</h2><p>Last successful data sync: {lastSync?.toLocaleString()}.</p></section>
       ) : tab === 'taxonomy' ? (
         <AdminTaxonomy groups={store.groups} brands={store.brands} attributes={store.attributes} busy={busy} Icon={Icon}
@@ -490,12 +553,7 @@ export default function Admin() {
           save={(draft) => changeStore('admin.footer.save', draft, 'Footer settings saved')} />
       ) : tab === 'registrationEmail' ? (
         <AdminRegistrationEmail settings={store.settings} shop={shop} upload={upload} busy={busy}
-          canPublish={store.registration_email_publish_available}
-          save={(draft) => changeStore('admin.registration_email.save', draft, 'Registration email settings saved')}
-          publish={() => run(async () => {
-            await request(token, 'admin.registration_email.publish');
-            setNotice('Registration email published to Supabase');
-          })} />
+          save={(draft) => changeStore('admin.registration_email.save', draft, 'Registration email settings saved')} />
       ) : tab === 'settings' || tab === 'banners' ? (
         <StoreSettings key={tab} section={tab} initial={store.settings} busy={busy} upload={upload}
           save={(draft) => changeStore('admin.settings.save', draft, 'Storefront settings saved')} />
@@ -517,23 +575,60 @@ export default function Admin() {
             {tab === 'products' && <select aria-label="Filter stock" value={stockFilter} onChange={(event) => setStockFilter(event.target.value)}>
               <option value="all">All stock levels</option><option value="low">Low stock</option><option value="out">Out of stock</option>
             </select>}
-            {tab === 'orders' && <select aria-label="Filter order status" value={orderFilter} onChange={(event) => setOrderFilter(event.target.value)}><option value="all">All statuses</option>{Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>}
+            {tab === 'products' && <select aria-label="Filter brand" value={brandFilter} onChange={(event) => setBrandFilter(event.target.value)}>
+              <option value="">All brands</option>{store.brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
+            </select>}
+            {tab === 'orders' && <>
+              <label>From <input type="date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} /></label>
+              <label>To <input type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} /></label>
+              <select aria-label="Filter payment method" value={paymentFilter} onChange={(event) => setPaymentFilter(event.target.value)}>
+                <option value="">All payment methods</option>{[...new Set(orders.map((order) => order.payment))].map((method) => <option key={method}>{method}</option>)}
+              </select>
+              <select aria-label="Filter courier status" value={shipmentFilter} onChange={(event) => setShipmentFilter(event.target.value)}>
+                <option value="">All courier statuses</option>{['Unassigned', 'Preparing', 'Dispatched', 'Delivered', 'Returned', 'Failed'].map((status) => <option key={status}>{status}</option>)}
+              </select>
+            </>}
           </div>
+          {tab === 'orders' && <div className="console-status-filters" role="group" aria-label="Order status">
+            {Object.entries({ all: 'All orders', ...statuses }).map(([value, label]) =>
+              <button type="button" className="btn" aria-pressed={orderFilter === value} key={value}
+                onClick={() => setOrderFilter(value)}>{label}</button>)}
+          </div>}
+          {tab === 'orders' && selectedOrders.length > 0 && <PackingBatch
+            orders={orders.filter((order) => selectedOrders.includes(order.order_no))}
+            settings={store.settings} clear={() => setSelectedOrders([])} />}
+          {tab === 'products' && selectedProducts.length > 0 && <div className="console-toolbar">
+            <button type="button" className="btn" onClick={() => setInventoryEdit(products.filter((product) => selectedProducts.includes(product.id)))}>
+              Edit {selectedProducts.length} selected
+            </button>
+            <button type="button" className="btn" onClick={() => setSelectedProducts([])}>Clear selection</button>
+          </div>}
+          {tab === 'products' && inventoryEdit.length > 0 && <InventoryEditor
+            key={JSON.stringify(inventoryEdit.map((product) => product.id))}
+            products={inventoryEdit} call={commerce} refresh={async () => { await refresh(); await refreshShop(); }}
+            close={() => setInventoryEdit([])} />}
           {tab === 'products' ? (
             filteredProducts.length ? <div className="console-table-scroll" tabIndex={0} role="region" aria-label="Product inventory table">
-              <table className="console-table"><thead><tr><th>Product</th><th>SKU</th><th>Price</th><th>Stock</th><th>Visibility</th><th>Actions</th></tr></thead>
-                <tbody>{filteredProducts.map((product) => <tr key={product.id}><td><strong>{product.name}</strong><small>{[product.id, groupNames[product.group_id], brandNames[product.brand_id]].filter(Boolean).join(' · ')}</small></td><td>{product.sku || '—'}</td><td>{money(product.price, 'BDT')}</td><td>{Number(product.stock) <= threshold ? <Status value={Number(product.stock) === 0 ? 'cancelled' : 'new'} label={Number(product.stock) === 0 ? 'Out of stock' : `${product.stock} left`} /> : product.stock}</td><td><Status value={product.active ? 'delivered' : 'hidden'} label={product.active ? 'Visible' : 'Hidden'} /></td><td><div className="console-row-actions"><button className="btn" disabled={busy} aria-label={`Edit ${product.name}`} onClick={() => openEditor(product)}><Icon name="edit" size={15} /> Edit</button><button className="btn console-danger" disabled={busy} onClick={() => deleteProduct(product)}>Delete</button></div></td></tr>)}</tbody>
+              <table className="console-table"><thead><tr><th>Select</th><th>Product</th><th>SKU</th><th>Price</th><th>Stock</th><th>Visibility</th><th>Actions</th></tr></thead>
+                <tbody>{filteredProducts.map((product) => <tr key={product.id}><td><input type="checkbox" aria-label={`Select ${product.name}`} checked={selectedProducts.includes(product.id)}
+                disabled={selectedProducts.length >= 100 && !selectedProducts.includes(product.id)}
+                onChange={(event) => setSelectedProducts(event.target.checked ? [...selectedProducts, product.id] : selectedProducts.filter((id) => id !== product.id))} /></td><td><strong>{product.name}</strong><small>{[product.id, groupNames[product.group_id], brandNames[product.brand_id]].filter(Boolean).join(' · ')}</small></td><td>{product.sku || '—'}</td><td>{money(product.price, 'BDT')}</td><td>{Number(product.stock) <= threshold ? <Status value={Number(product.stock) === 0 ? 'cancelled' : 'new'} label={Number(product.stock) === 0 ? 'Out of stock' : `${product.stock} left`} /> : product.stock}</td><td><Status value={product.active ? 'delivered' : 'hidden'} label={product.active ? 'Visible' : 'Hidden'} /></td><td><div className="console-row-actions"><button className="btn" disabled={busy} aria-label={`Edit ${product.name}`} onClick={() => openEditor(product)}><Icon name="edit" size={15} /> Edit</button><button type="button" className="btn" onClick={() => setInventoryEdit([product])}>Price &amp; stock</button><button className="btn console-danger" disabled={busy} onClick={() => deleteProduct(product)}>Delete</button></div></td></tr>)}</tbody>
               </table>
             </div> : <p className="console-empty">{products.length ? 'No products match your filters.' : 'No products yet. Add your first product to the catalog.'}</p>
           ) : (
             filteredOrders.length ? <div className="console-table-scroll" tabIndex={0} role="region" aria-label="Customer orders table">
-              <table className="console-table"><thead><tr><th>Order</th><th>Customer</th><th>Payment</th><th>Total</th><th>Status</th></tr></thead>
-                <tbody>{filteredOrders.map((order) => <tr key={order.order_no}><td><strong>{order.order_no}</strong><small>{order.created_at}</small></td><td>{order.name}<small>{order.phone} · {order.address}</small></td><td>{order.payment}<small>{order.payment_status}</small></td><td>{money(order.total, 'BDT')}</td><td><select className={`console-status-${order.status}`} aria-label={`Order status ${order.order_no}`} value={order.status} disabled={busy} onChange={(event) => updateStatus(order, event.target.value)}>{Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></td></tr>)}</tbody>
+              <table className="console-table"><thead><tr><th scope="col">Print</th><th>Order</th><th>Customer</th><th>Payment</th><th>Courier</th><th>Total</th><th>Status</th></tr></thead>
+                <tbody>{filteredOrders.map((order) => <tr key={order.order_no}><td><input type="checkbox" aria-label={`Select order ${order.order_no}`} checked={selectedOrders.includes(order.order_no)}
+                onChange={(event) => setSelectedOrders(event.target.checked ? [...selectedOrders, order.order_no] : selectedOrders.filter((id) => id !== order.order_no))} /></td><td><button type="button" className="console-text-button" onClick={() => setPreview(order.order_no)}>{order.order_no}</button><small>{order.created_at}</small></td><td>{order.name}<small>{order.phone} · {order.address}</small></td><td>{order.payment}<small>{order.payment_status}</small>
+                  {order.payment === 'cod' && order.cod_received != null && <small>COD received {money(order.cod_received, 'BDT')}</small>}
+                </td><td>{order.courier || "Unassigned"}<small>{[order.shipment_status, order.tracking].filter(Boolean).join(" · ")}</small></td><td>{money(order.total, 'BDT')}</td><td><select className={`console-status-${order.status}`} aria-label={`Order status ${order.order_no}`} value={order.status} disabled={busy} onChange={(event) => updateStatus(order, event.target.value)}>{Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></td></tr>)}</tbody>
               </table>
             </div> : <p className="console-empty">{orders.length ? 'No orders match your filters.' : 'No orders received yet.'}</p>
           )}
         </section>
       )}
+      {preview && <OrderPreview key={preview} order={orders.find((order) => order.order_no === preview)}
+        close={() => setPreview('')} call={commerce} onShipmentSaved={() => run(() => refresh())} statuses={statuses} updateStatus={updateStatus} busy={busy} />}
     </main>
 
     {editor && <ProductEditor product={editor.product} groups={store.groups} brands={store.brands} attributes={store.attributes} upload={upload} existing={editor.existing} busy={busy} error={error}
