@@ -1,9 +1,11 @@
-# GearGrid নিজের VPS-এ চালানো (Ubuntu + PostgreSQL)
+# Computer Plus নিজের VPS-এ চালানো (Ubuntu + PostgreSQL)
 
-এই নির্দেশিকা মেনে GearGrid আপনার নিজের সার্ভারে চলবে: storefront, admin panel, API আর database সব এক জায়গায়। Supabase বা GitHub Pages লাগবে না।
+(Code-এর ভেতরের নাম `geargrid`: সার্ভারের service, database, user আর folder-এর নাম `geargrid`ই থাকবে। Customer শুধু **Computer Plus** দেখবে।)
+
+এই নির্দেশিকা মেনে Computer Plus আপনার নিজের সার্ভারে চলবে: storefront, admin panel, API আর database সব এক জায়গায়। Supabase বা GitHub Pages লাগবে না।
 
 ```
-ব্রাউজার ──HTTPS──▶ nginx (80/443) ──▶ GearGrid Node server (127.0.0.1:3001) ──▶ PostgreSQL (localhost)
+ব্রাউজার ──HTTPS──▶ nginx (80/443) ──▶ Computer Plus Node server (127.0.0.1:3001) ──▶ PostgreSQL (localhost)
                                          ├─ /            storefront
                                          ├─ /admin.html  admin panel
                                          ├─ /api         API
@@ -16,7 +18,7 @@
 - একটা domain, যেমন `shop.example.com`
 - Domain-এর DNS-এ একটা **A record**, যেটা VPS-এর IP-তে point করে। HTTPS চালু করার আগে এটা কাজ করতে হবে। `ping shop.example.com` দিলে VPS-এর IP আসলে বুঝবেন ঠিক আছে।
 
-## ১. সার্ভারে GearGrid বসানো
+## ১. সার্ভারে Computer Plus বসানো
 
 VPS-এ SSH দিয়ে ঢুকে এই দুই লাইন চালান। `shop.example.com` আর email-টা নিজের দিয়ে বদলে নেবেন:
 
@@ -63,7 +65,7 @@ sudo nano /etc/geargrid/geargrid.env
 ```
 ```
 SMTP_URL=smtps://USERNAME:PASSWORD@smtp.example.com:465
-MAIL_FROM="GearGrid <no-reply@example.com>"
+MAIL_FROM="Computer Plus <no-reply@example.com>"
 ```
 
 Username-এ `@` থাকলে সেটা `%40` লিখবেন। যেকোনো SMTP চলবে: আপনার hosting-এর mail, Gmail-এর App Password, Brevo, Mailgun ইত্যাদি। তারপর `sudo systemctl restart geargrid`। Email চালু হলে নতুন customer-কে email-এর link খুলে account confirm করতে হবে, আর password reset ও email বদলানোও email দিয়ে হবে।

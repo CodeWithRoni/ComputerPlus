@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Daily GearGrid database backup (products, orders, accounts, settings and uploaded images).
+# Daily Computer Plus database backup (products, orders, accounts, settings and uploaded images).
 # Installed as /usr/local/sbin/geargrid-backup; runs from /etc/cron.d/geargrid-backup.
 # Restore one:  sudo -u postgres pg_restore --clean --if-exists -d geargrid /var/backups/geargrid/FILE.dump
 set -euo pipefail

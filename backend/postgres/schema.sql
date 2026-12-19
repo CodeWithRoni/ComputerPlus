@@ -1,4 +1,4 @@
--- GearGrid on plain PostgreSQL (14+). Safe to run more than once.
+-- Computer Plus on plain PostgreSQL (14+). Safe to run more than once.
 begin;
 
 create table if not exists accounts (

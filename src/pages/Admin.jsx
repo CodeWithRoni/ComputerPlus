@@ -218,7 +218,7 @@ export default function Admin() {
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    document.title = ready ? 'GearGrid | Admin Dashboard' : 'GearGrid | Admin Login';
+    document.title = ready ? `${brandName} | Admin Dashboard` : `${brandName} | Admin Login`;
   }, [ready]);
   const [collapsed, setCollapsed] = useState(false);
   const [globalQuery, setGlobalQuery] = useState('');
@@ -421,7 +421,7 @@ export default function Admin() {
         <img className="console-login-icon" src={brandIcon} alt="" width="56" height="56" />
         <h1 id="login-heading">Store administration</h1>
         {restoring ? <p role="status">Restoring your session…</p> : <>
-        <p>Sign in with your GearGrid admin username or email and password.</p>
+        <p>Sign in with your {brandName} admin username or email and password.</p>
         <form onSubmit={(event) => { event.preventDefault(); signIn(); }}>
           <label className="field"><span>Username or email</span><input name="username" value={login} onChange={(event) => setLogin(event.target.value)} required autoComplete="username" autoCapitalize="none" spellCheck={false} /></label>
           <label className="field"><span>Password</span><input name="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" /></label>

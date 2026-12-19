@@ -14,7 +14,7 @@ export default function AdminRegistrationEmail({ settings, shop, busy, upload, s
   const [draft, setDraft] = useState(() => {
     const footer = footerSettings(settings, shop);
     return {
-      ...registrationEmailDefaults, shop_name: footer.company || shop?.name || 'GearGrid',
+      ...registrationEmailDefaults, shop_name: footer.company || shop?.name || 'Computer Plus',
       // New stores point the email's logo and website at the site this admin panel is served from.
       ...(window.location.protocol === 'https:' ? {
         logo: new URL('apple-touch-icon.png', window.location.href).href,

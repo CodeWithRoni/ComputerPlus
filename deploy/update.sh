@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Updates GearGrid to the newest code on its branch, rebuilds and restarts. Run as root:
+# Updates Computer Plus to the newest code on its branch, rebuilds and restarts. Run as root:
 #   sudo bash /opt/geargrid/app/deploy/update.sh
 set -euo pipefail
 
@@ -29,7 +29,7 @@ systemctl daemon-reload
 systemctl restart geargrid
 sleep 2
 if curl -fsS http://127.0.0.1:3001/health >/dev/null; then
-  echo "GearGrid is up to date and running."
+  echo "Computer Plus is up to date and running."
 else
   echo "The store did not start. See: journalctl -u geargrid -n 50" >&2
   exit 1

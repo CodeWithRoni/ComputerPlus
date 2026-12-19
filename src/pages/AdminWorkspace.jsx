@@ -20,7 +20,7 @@ const help = {
   campaigns: 'Draft email or SMS copy and export it for delivery through your provider.',
   pages: 'Publish plain-text pages using their own storefront links.',
   articles: 'Publish plain-text articles and share their storefront links.',
-  payouts: 'Record and reconcile payouts processed outside GearGrid.',
+  payouts: 'Record and reconcile payouts processed outside Computer Plus.',
   taxRules: 'The single active rate applies to merchandise after coupon discounts.',
   notifications: 'Leave and track internal notifications for store admins.',
 };

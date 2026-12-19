@@ -47,7 +47,7 @@ export default function Products() {
       <header className={group ? 'catalog-group-intro' : 'page-title'}>
         <h1>{title}</h1>
         {group ? <>
-          <p>{prices.length ? <>Browse {group.name} at GearGrid. Prices range from {money(Math.min(...prices), shop.currency)} to {money(Math.max(...prices), shop.currency)}.</> : <>Browse {group.name} at GearGrid.</>}</p>
+          <p>{prices.length ? <>Browse {group.name} at {shop.name}. Prices range from {money(Math.min(...prices), shop.currency)} to {money(Math.max(...prices), shop.currency)}.</> : <>Browse {group.name} at {shop.name}.</>}</p>
           {group.categories.length > 0 && <nav className="chips" aria-label={`${group.name} categories`}>
             <button type="button" className={`chip ${!c ? 'on' : ''}`} onClick={() => set({ c: '', b: '' })}>All {group.name}</button>
             {group.categories.map((y) => <button key={y.id} type="button" className={`chip ${c === y.id ? 'on' : ''}`} onClick={() => set({ c: y.id, b: '' })}>{y.name}</button>)}

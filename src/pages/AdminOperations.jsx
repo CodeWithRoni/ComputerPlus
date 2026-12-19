@@ -51,7 +51,7 @@ export function OrderDocuments({ orders, settings }) {
     {error && <p className="console-alert" role="alert">{error}</p>}
     {!orders.length && <p className="console-empty">Documents will be available when orders arrive.</p>}
     {document && <article className="console-order-document">
-      <h2>{settings.shop_name || 'GearGrid'} · {document.kind === 'invoice' ? 'Order invoice' : 'Packing slip'}</h2>
+      <h2>{settings.shop_name || 'Computer Plus'} · {document.kind === 'invoice' ? 'Order invoice' : 'Packing slip'}</h2>
       <p><strong>{document.order_no}</strong> · {fdatetime(document.created_at)}</p>
       <p>{document.name} · {document.phone}<br />{document.address}</p>
       <p>Order status: {document.status}</p>
@@ -170,7 +170,7 @@ export function PackingBatch({ orders, settings, clear }) {
     </div>
     {error && <p className="console-alert" role="alert">{error}</p>}
     {ready ? <div className="console-packing-pages">{documents.map((order) => <article key={order.order_no}>
-      <h2>{settings.shop_name || 'GearGrid'} packing slip</h2>
+      <h2>{settings.shop_name || 'Computer Plus'} packing slip</h2>
       <p><strong>{order.order_no}</strong> · {fdatetime(order.created_at)}</p>
       <p>{order.name} · {order.phone}<br />{order.address}</p>
       <table className="console-table"><thead><tr><th>Item</th><th>Quantity</th></tr></thead>

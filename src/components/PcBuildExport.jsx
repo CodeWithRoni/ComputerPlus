@@ -80,6 +80,6 @@ export async function downloadBuildImage({ name, contact, url, rows, totals }) {
   drawRow(['Total', ...totals], rows.length + 1, true, true);
   const link = document.createElement('a');
   link.href = canvas.toDataURL('image/png');
-  link.download = 'geargrid-pc-build.png';
+  link.download = 'computer-plus-pc-build.png';
   link.click();
 }

@@ -20,7 +20,7 @@ const sections = [
   { id: 'pcs', label: 'Saved PCs', icon: 'monitor' },
   { id: 'saved', label: 'Saved Products', icon: 'heart' },
   { id: 'quotes', label: 'Quotes', icon: 'document' },
-  { id: 'points', label: 'GearGrid Points', icon: 'star' },
+  { id: 'points', label: 'Computer Plus Points', icon: 'star' },
   { id: 'transactions', label: 'Transactions', title: 'Your Transactions', icon: 'wallet' },
   { id: 'complaints', label: 'Raise a Complaint', icon: 'alert' },
   { id: 'service', label: 'Service Request', icon: 'shield' },

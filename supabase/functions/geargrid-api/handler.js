@@ -9,7 +9,7 @@ const phoneNorm = (value) => String(value || '').replace(/\D/g, '').replace(/^88
 export function createHandler(env, db, auth, consoleData, upload, extensions) {
   const allowed = env.ALLOWED_ORIGIN || 'https://codewithroni.github.io';
   const defaults = {
-    name: env.SHOP_NAME || 'GearGrid', open: true, currency: 'BDT',
+    name: env.SHOP_NAME || 'Computer Plus', open: true, currency: 'BDT',
     address: env.SHOP_ADDRESS || '', phone: env.SHOP_PHONE || '', email: env.SHOP_EMAIL || '',
     notice: '', cod: true, bkash: { enabled: Boolean(env.BKASH_NUMBER), number: env.BKASH_NUMBER || '', type: 'personal' },
     delivery: { inside: Number(env.DELIVERY_INSIDE || 70), outside: Number(env.DELIVERY_OUTSIDE || 130),

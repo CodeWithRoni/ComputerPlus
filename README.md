@@ -1,9 +1,11 @@
-# GearGrid
+# Computer Plus
+
+> Code name and repository: `geargrid`. The server, database, system user and folders on the VPS keep the technical name `geargrid`; customers only see **Computer Plus**.
 
 Independent Bangladesh electronics retail website with an original visual identity, familiar marketplace navigation and **no Karvio ERP connection**.
 
 ## Hosting
-GearGrid runs on its own server: a Node.js app with PostgreSQL behind nginx, serving the storefront, the admin panel (`/admin.html`), the API (`/api`) and uploaded images (`/media`) from one domain. **[Deploy on an Ubuntu VPS](deploy/README.md)** — one setup script, then `create-admin`.
+Computer Plus runs on its own server: a Node.js app with PostgreSQL behind nginx, serving the storefront, the admin panel (`/admin.html`), the API (`/api`) and uploaded images (`/media`) from one domain. **[Deploy on an Ubuntu VPS](deploy/README.md)** — one setup script, then `create-admin`.
 
 The earlier GitHub Pages + Supabase deployment is no longer updated automatically.
 
@@ -43,7 +45,7 @@ npm run build && node backend/postgres/server.js   # open http://127.0.0.1:3001/
 The site calls `/api` on its own domain; set `VITE_API_URL` only if the API lives elsewhere.
 
 ## Admin
-At `/admin.html`, sign in with your GearGrid admin username or email and password. Create the first administrator with `node backend/postgres/manage.js create-admin`; add more under Settings → Administrators, with roles (admin, viewer, orders, inventory, finance).
+At `/admin.html`, sign in with your Computer Plus admin username or email and password. Create the first administrator with `node backend/postgres/manage.js create-admin`; add more under Settings → Administrators, with roles (admin, viewer, orders, inventory, finance).
 
 ## Features and limitations
 Implemented: responsive catalog with category, brand, price and offer filters; search and sorting; wishlist; cart; checkout with cash on delivery or a manual bKash reference; order tracking; customer accounts (email confirmation and password reset when SMTP is set) with order history, address book and saved PCs; PC Builder with socket/RAM compatibility checks and image/print export; coupons and a VAT/tax rule shown at checkout; stock returned when an order is cancelled; and an admin panel for products, inventory and purchase costs, categories/brands (Excel import/export), attributes, orders, courier and COD tracking, banners, footer, shipping, bKash, registration email, invoices, sales and profit reports, returns, tickets, pages, administrators with roles, activity log and backups.

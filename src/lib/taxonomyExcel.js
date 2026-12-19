@@ -12,7 +12,7 @@ export async function downloadTaxonomy(kind, rows, demo = false) {
   const data = rows.map(({ name, group_name }) => (kind === 'category' ? [name, group_name] : [name]).map((value) => ({ value, type: String })));
   await writeExcelFile([header, ...data], {
     sheet: titles[kind], columns: header.map(() => ({ width: 32 })), stickyRowsCount: 1,
-  }).toFile(`geargrid-${titles[kind].toLowerCase()}${demo ? '-demo' : ''}.xlsx`);
+  }).toFile(`computer-plus-${titles[kind].toLowerCase()}${demo ? '-demo' : ''}.xlsx`);
 }
 
 function cellText(value) {

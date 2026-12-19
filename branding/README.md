@@ -1,17 +1,19 @@
-# GearGrid Brand Pack
+# Computer Plus Brand
 
-[Download the complete ZIP](GearGrid-Brand-Pack.zip). Editable SVG masters are in [source](source/).
+Editable SVG masters are in [source](source/). Primary colors are midnight navy `#0B1938`, orange `#F55B00`, and white.
 
-Approved design 02, Twin G. Primary colors are midnight navy `#0B1938`, orange `#F55B00`, and white.
+| File | Use |
+| --- | --- |
+| `computer-plus-logo-dark.svg` | Logo for dark (navy) surfaces: white "Computer", orange "Plus". Used in the storefront header and admin panel. |
+| `computer-plus-logo-light.svg` | Logo for white or light surfaces: navy "Computer", orange "Plus". |
+| `computer-plus-symbol.svg` | The C+ mark on its own, for light surfaces. |
+| `computer-plus-app-icon.svg` | App icon and favicon: the C+ mark on a navy rounded square. |
 
-| Platform | Assets | Integration |
-| --- | --- | --- |
-| Logo | Light and dark lockups, standalone mark and app icon in SVG and PNG | Use the dark-background lockup on navy surfaces. |
-| iOS | 1024 px opaque PNG and AppIcon asset catalog | Copy the AppIcon.appiconset folder into the Xcode asset catalog before archiving the IPA. |
-| Android | Legacy density PNGs, adaptive vectors, themed monochrome and 512 px store artwork | The Android app in this repository already references the included launcher resources. |
-| macOS | ICNS and iconset PNGs | Configure the app bundle icon before building the DMG. |
-| Windows | Multi-size ICO | Set it as the application icon in the EXE build configuration. |
-| Linux | Hicolor PNG sizes and scalable SVG | Install under the listed paths in the DEB and set Icon=geargrid in the desktop entry. |
-| Web | SVG and ICO favicons, 32 px PNG, 180 px touch icon, 192 px and 512 px PNGs | Storefront and admin pages reference the favicon assets. |
+The letters are Manrope ExtraBold converted to outlines, so the logo looks the same on every device without the font installed.
 
-This pack contains branding assets and asset catalog files. Build the IPA, APK, DMG, EXE, and DEB with their respective app projects and signing configuration.
+Where the brand is used in this repository:
+
+- Web: `public/favicon.svg`, `public/favicon.ico` (16, 32 and 48 px), `public/favicon-32.png`, `public/apple-touch-icon.png` (180 px) and `public/computer-plus-logo-dark.svg`
+- Android: adaptive icon vectors in `android/app/src/main/res/drawable/` and launcher PNGs in the `mipmap-*` folders
+
+The `geargrid-*.svg` files and `GearGrid-Brand-Pack.zip` are the earlier GearGrid identity, kept for reference.

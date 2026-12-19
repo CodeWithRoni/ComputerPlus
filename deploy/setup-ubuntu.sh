@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sets up GearGrid on a fresh Ubuntu 22.04 or 24.04 server. Run as root:
+# Sets up Computer Plus on a fresh Ubuntu 22.04 or 24.04 server. Run as root:
 #   sudo bash setup-ubuntu.sh shop.example.com you@example.com
 # The domain must already point at this server (DNS A record), so HTTPS can be issued.
 # Safe to run again: it keeps the existing database, password and settings.
@@ -66,7 +66,7 @@ fi
 chown root:geargrid "$ENV_FILE"
 chmod 640 "$ENV_FILE"
 
-say "Getting the GearGrid code ($BRANCH)"
+say "Getting the Computer Plus code ($BRANCH)"
 if [ -d "$APP_DIR/.git" ]; then
   sudo -u geargrid git -C "$APP_DIR" fetch --quiet origin "$BRANCH"
   sudo -u geargrid git -C "$APP_DIR" checkout --quiet "$BRANCH"
@@ -116,7 +116,7 @@ curl -fsS http://127.0.0.1:3001/health >/dev/null || die "the store did not star
 
 cat <<EOF
 
-GearGrid is running at https://$DOMAIN/
+Computer Plus is running at https://$DOMAIN/
 
 Next: create your administrator account (you will be asked for a username, email and password):
   sudo -u geargrid bash -c "set -a; . $ENV_FILE; set +a; cd $APP_DIR && node backend/postgres/manage.js create-admin"

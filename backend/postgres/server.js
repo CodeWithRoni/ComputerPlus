@@ -1,4 +1,4 @@
-// GearGrid on a VPS: serves the built storefront and admin (dist/), the JSON API at /api and images at /media.
+// Computer Plus on a VPS: serves the built storefront and admin (dist/), the JSON API at /api and images at /media.
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
@@ -159,7 +159,7 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(port, env.HOST || '127.0.0.1', () => {
-  console.log(`GearGrid listening on ${env.HOST || '127.0.0.1'}:${port} for ${origin}`);
+  console.log(`Computer Plus listening on ${env.HOST || '127.0.0.1'}:${port} for ${origin}`);
   if (!auth.emailEnabled) console.log('Store email is off (no SMTP_URL/MAIL_FROM): new customer accounts are ready without email confirmation.');
 });
 
