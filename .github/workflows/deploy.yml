@@ -1,9 +1,7 @@
 name: Build Electronics E-commerce on main
+# The store now runs on its own server (backend/postgres, deploy/README.md), which has the /api
+# this build needs. GitHub Pages has no API, so this workflow only runs when started by hand.
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'docs/**'
   workflow_dispatch:
 permissions:
   contents: write

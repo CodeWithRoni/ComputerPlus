@@ -111,10 +111,10 @@ export default function Account({ page, shop, settings, session }) {
     <section className="account-form" aria-labelledby="account-heading">
       <h1 id="account-heading">{title}</h1>
       {page === 'privacy' ? <>
-        <p>{shop.name} uses your name, email and mobile number to manage your account and communicate with you about it. Account credentials are managed by Supabase Auth. When you place an order, your contact and delivery details are used to fulfill it.</p>
+        <p>{shop.name} uses your name, email and mobile number to manage your account and communicate with you about it. Passwords are stored only as secure one-way hashes on the store's own server. When you place an order, your contact and delivery details are used to fulfill it.</p>
         {footer.email && <p>For privacy requests, email <a href={`mailto:${footer.email}`}>{footer.email}</a>.</p>}
         <Link to="/account/register">Return to registration</Link>
-      </> : session === undefined ? <p role="status">Loading account…</p> : reset && !session ? <p>This reset link is unavailable or expired. <Link to="/account/forgot">Request a new link</Link>.</p> :
+      </> : session === undefined ? <p role="status">Loading account…</p> : reset && !customerAuth.hasRecovery() ? <p>This reset link is unavailable or expired. <Link to="/account/forgot">Request a new link</Link>.</p> :
         <form onSubmit={submit}>
           {register && !details ? <>
             <div className="account-name-fields">
