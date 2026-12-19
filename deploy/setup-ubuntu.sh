@@ -91,6 +91,24 @@ say "Configuring nginx for $DOMAIN"
 sed "s/DOMAIN_NAME/$DOMAIN/g" "$APP_DIR/deploy/nginx-geargrid.conf" > /etc/nginx/sites-available/geargrid
 ln -sf /etc/nginx/sites-available/geargrid /etc/nginx/sites-enabled/geargrid
 rm -f /etc/nginx/sites-enabled/default
+CERT_DOMAINS=(-d "$DOMAIN")
+if [[ "$DOMAIN" != www.* ]]; then
+  # Visitors who type www. are sent to the main address.
+  cat >> /etc/nginx/sites-available/geargrid <<NGINX
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name www.$DOMAIN;
+    return 301 https://$DOMAIN\$request_uri;
+}
+NGINX
+  if getent ahosts "www.$DOMAIN" >/dev/null; then
+    CERT_DOMAINS+=(-d "www.$DOMAIN")
+  else
+    say "www.$DOMAIN has no DNS record yet, so HTTPS will cover $DOMAIN only"
+  fi
+fi
 nginx -t
 systemctl reload nginx
 
@@ -100,8 +118,8 @@ ufw allow 'Nginx Full' >/dev/null
 ufw --force enable >/dev/null
 
 say "Requesting the HTTPS certificate"
-certbot --nginx --non-interactive --agree-tos --redirect -m "$CERT_EMAIL" -d "$DOMAIN" \
-  || say "HTTPS could not be set up yet. Check that $DOMAIN points at this server, then run: sudo certbot --nginx -d $DOMAIN"
+certbot --nginx --non-interactive --agree-tos --redirect -m "$CERT_EMAIL" "${CERT_DOMAINS[@]}" \
+  || say "HTTPS could not be set up yet. Check that $DOMAIN points at this server, then run: sudo certbot --nginx ${CERT_DOMAINS[*]}"
 
 say "Scheduling a daily database backup (kept for 14 days)"
 install -m 755 "$APP_DIR/deploy/backup.sh" /usr/local/sbin/geargrid-backup

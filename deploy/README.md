@@ -15,16 +15,20 @@
 ## যা লাগবে
 
 - Ubuntu 22.04 বা 24.04 VPS, কমপক্ষে ১ GB RAM (২ GB হলে ভালো), root বা `sudo` access
-- একটা domain, যেমন `shop.example.com`
-- Domain-এর DNS-এ একটা **A record**, যেটা VPS-এর IP-তে point করে। HTTPS চালু করার আগে এটা কাজ করতে হবে। `ping shop.example.com` দিলে VPS-এর IP আসলে বুঝবেন ঠিক আছে।
+- Domain: `computerplus.com.bd`
+- Domain-এর DNS-এ দুটো **A record**, দুটোই VPS-এর IP-তে point করবে:
+  - `@` (মানে `computerplus.com.bd`)
+  - `www` (মানে `www.computerplus.com.bd`)
+
+  HTTPS চালু করার আগে এগুলো কাজ করতে হবে। `ping computerplus.com.bd` দিলে VPS-এর IP আসলে বুঝবেন ঠিক আছে। DNS ছড়াতে কয়েক মিনিট থেকে কয়েক ঘণ্টা লাগতে পারে।
 
 ## ১. সার্ভারে Computer Plus বসানো
 
-VPS-এ SSH দিয়ে ঢুকে এই দুই লাইন চালান। `shop.example.com` আর email-টা নিজের দিয়ে বদলে নেবেন:
+VPS-এ SSH দিয়ে ঢুকে এই দুই লাইন চালান। শেষের email-টা নিজের দিয়ে বদলে নেবেন:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/codeWithRoni/geargrid/main/deploy/setup-ubuntu.sh -o setup-ubuntu.sh
-sudo bash setup-ubuntu.sh shop.example.com you@example.com
+curl -fsSL https://raw.githubusercontent.com/CodeWithRoni/ComputerPlus/main/deploy/setup-ubuntu.sh -o setup-ubuntu.sh
+sudo bash setup-ubuntu.sh computerplus.com.bd you@example.com
 ```
 
 Email-টা শুধু Let's Encrypt-এর certificate-এর নোটিশের জন্য। Script নিজে থেকে এগুলো করে:
@@ -45,7 +49,7 @@ Script আবার চালালেও কোনো ক্ষতি নেই
 sudo -u geargrid bash -c "set -a; . /etc/geargrid/geargrid.env; set +a; cd /opt/geargrid/app && node backend/postgres/manage.js create-admin"
 ```
 
-Username, email আর password চাইবে। Password টাইপ করার সময় স্ক্রিনে দেখাবে না। তারপর `https://shop.example.com/admin.html`-এ login করুন। পরের admin বা staff account বানাবেন admin panel-এর **Settings → Administrators** থেকে, আর role (Viewer, Orders, Inventory, Finance) সেখান থেকেই ঠিক করবেন।
+Username, email আর password চাইবে। Password টাইপ করার সময় স্ক্রিনে দেখাবে না। তারপর `https://computerplus.com.bd/admin.html`-এ login করুন। পরের admin বা staff account বানাবেন admin panel-এর **Settings → Administrators** থেকে, আর role (Viewer, Orders, Inventory, Finance) সেখান থেকেই ঠিক করবেন।
 
 ## ৩. দোকান সাজানো (admin panel থেকে)
 
@@ -65,7 +69,7 @@ sudo nano /etc/geargrid/geargrid.env
 ```
 ```
 SMTP_URL=smtps://USERNAME:PASSWORD@smtp.example.com:465
-MAIL_FROM="Computer Plus <no-reply@example.com>"
+MAIL_FROM="Computer Plus <no-reply@computerplus.com.bd>"
 ```
 
 Username-এ `@` থাকলে সেটা `%40` লিখবেন। যেকোনো SMTP চলবে: আপনার hosting-এর mail, Gmail-এর App Password, Brevo, Mailgun ইত্যাদি। তারপর `sudo systemctl restart geargrid`। Email চালু হলে নতুন customer-কে email-এর link খুলে account confirm করতে হবে, আর password reset ও email বদলানোও email দিয়ে হবে।
@@ -85,8 +89,8 @@ Backup ফাইলগুলো মাঝে মাঝে VPS-এর বাই�
 
 ## কিছু জিনিস খেয়াল রাখবেন
 
-- Site সবসময় ঠিক যে domain দিয়ে সেটআপ করেছেন সেই domain দিয়েই খুলবেন। নিরাপত্তার জন্য অন্য ঠিকানা থেকে API-তে request এলে server তা বাতিল করে দেয়। `www.` দিয়েও চালাতে চাইলে DNS-এ `www` যোগ করে `sudo certbot --nginx -d shop.example.com -d www.shop.example.com` চালান, আর www থেকে মূল domain-এ redirect রাখুন।
+- মূল ঠিকানা `https://computerplus.com.bd`। কেউ `www.computerplus.com.bd` লিখলে server নিজেই মূল ঠিকানায় পাঠিয়ে দেয়। Setup-এর সময় `www`-এর DNS তৈরি না থাকলে পরে যোগ করে `sudo certbot --nginx -d computerplus.com.bd -d www.computerplus.com.bd` চালান।
 - Domain বদলালে `/etc/geargrid/geargrid.env`-এ `STORE_URL` বদলে service restart করুন।
-- Android app এখনো GitHub Pages-এর ঠিকানা খোলে। নতুন domain-এ নিতে হলে `android/app/src/main/java/com/codewithroni/electronicsecommerce/MainActivity.java`-এ ঠিকানাটা বদলাতে হবে।
+- Android app `https://computerplus.com.bd/` খোলে। Site চালু হওয়ার পরে app-এর নতুন build বানালেই হবে।
 - GitHub Pages-এর workflow এখন শুধু হাতে চালালে চলে, কারণ Pages-এ `/api` নেই।
 - একটা order cancel করলে তার product-গুলো stock-এ ফেরত যায়। আবার অন্য status দিলে stock আবার কমে যায়।
