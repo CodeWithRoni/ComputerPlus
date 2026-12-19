@@ -7,7 +7,7 @@ set -euo pipefail
 
 DOMAIN="${1:-}"
 CERT_EMAIL="${2:-}"
-REPO="${REPO:-https://github.com/codeWithRoni/geargrid.git}"
+REPO="${REPO:-https://github.com/CodeWithRoni/ComputerPlus.git}"
 BRANCH="${BRANCH:-main}"
 HOME_DIR=/opt/geargrid
 APP_DIR="$HOME_DIR/app"
