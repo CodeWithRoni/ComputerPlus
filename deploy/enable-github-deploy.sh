@@ -30,9 +30,17 @@ echo 'computerplus-deploy ALL=(root) NOPASSWD: /usr/local/sbin/computerplus-upda
 chmod 440 /etc/sudoers.d/computerplus-deploy.tmp
 visudo -cf /etc/sudoers.d/computerplus-deploy.tmp >/dev/null && mv /etc/sudoers.d/computerplus-deploy.tmp /etc/sudoers.d/computerplus-deploy
 
+install -d -m 700 -o computerplus-deploy -g computerplus-deploy /home/computerplus-deploy/.ssh
+# On a restored server (restore-from-backup.sh) the old key is put back, so GitHub's VPS_SSH_KEY keeps working.
+if [ -n "${DEPLOY_AUTHORIZED_KEYS:-}" ]; then
+  grep -q '^restrict,command="/usr/local/sbin/computerplus-ci-gate" ssh-' "$DEPLOY_AUTHORIZED_KEYS" \
+    || { echo "The saved deploy key does not look right; run this script again later to make a new one." >&2; exit 1; }
+  install -m 600 -o computerplus-deploy -g computerplus-deploy "$DEPLOY_AUTHORIZED_KEYS" /home/computerplus-deploy/.ssh/authorized_keys
+  echo "  GitHub deploy restored with the same key. On GitHub only VPS_HOST changes: $HOST"
+  exit 0
+fi
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 ssh-keygen -q -t ed25519 -N '' -C "computerplus-deploy@$(hostname)" -f "$TMP/key"
-install -d -m 700 -o computerplus-deploy -g computerplus-deploy /home/computerplus-deploy/.ssh
 echo "restrict,command=\"/usr/local/sbin/computerplus-ci-gate\" $(cat "$TMP/key.pub")" > /home/computerplus-deploy/.ssh/authorized_keys
 chown computerplus-deploy:computerplus-deploy /home/computerplus-deploy/.ssh/authorized_keys
 chmod 600 /home/computerplus-deploy/.ssh/authorized_keys
