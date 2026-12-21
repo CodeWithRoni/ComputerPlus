@@ -109,6 +109,19 @@ create index if not exists orders_created on orders (created_at desc, order_no);
 create index if not exists orders_customer on orders (customer_id, created_at desc, order_no);
 create index if not exists orders_phone on orders (phone);
 
+-- Every order email and SMS attempt, shown on the order in the admin panel.
+create table if not exists order_notifications (
+  id bigserial primary key,
+  order_no varchar(32) not null references orders(order_no) on delete cascade,
+  channel varchar(8) not null check (channel in ('email', 'sms')),
+  recipient varchar(254) not null,
+  step varchar(16) not null,
+  ok boolean not null,
+  error varchar(300) not null default '',
+  created_at timestamptz not null default now()
+);
+create index if not exists order_notifications_order on order_notifications (order_no, created_at);
+
 create table if not exists order_items (
   order_no varchar(32) not null references orders(order_no),
   product_id varchar(191) not null,

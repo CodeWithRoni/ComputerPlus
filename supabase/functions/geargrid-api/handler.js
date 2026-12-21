@@ -260,7 +260,7 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
         const operation = action.startsWith('admin.workspace.') ? action.slice('admin.workspace.'.length) : null;
         const commerceOperation = action.startsWith('admin.commerce.') ? action.slice('admin.commerce.'.length) : null;
         const staffActions = {
-          orders: ['admin.order.status', 'admin.commerce.shipment', 'admin.commerce.saveShipment'],
+          orders: ['admin.order.status', 'admin.commerce.shipment', 'admin.commerce.saveShipment', 'admin.commerce.messages'],
           inventory: ['admin.product.upsert', 'admin.commerce.inventoryHistory', 'admin.commerce.purchaseCosts', 'admin.commerce.saveInventory'],
           finance: ['admin.commerce.sales', 'admin.commerce.shipment'],
         };

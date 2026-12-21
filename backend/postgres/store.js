@@ -1,6 +1,9 @@
 import { pool, query, transaction } from './db.js';
 import { ratingSummary } from './feedback.js';
 
+// Marks a result that changed an order (a new order, a new status), so its messages are sent once.
+export const placed = Symbol('order changed');
+
 const orderFields = 'order_no, status, created_at, delivery, total, payment, payment_status';
 const receiptFields = 'order_no, total, delivery, payment';
 const dhakaDay = "to_char(o.created_at at time zone 'Asia/Dhaka', 'YYYY-MM-DD')";
@@ -69,7 +72,7 @@ async function placeOrder(payload, customerId) {
       [order_no, payload.coupon || '', adjustment.discount, adjustment.tax]);
     await query(db, "insert into order_log (order_no, status) values ($1, 'new')", [order_no]);
     const [receipt] = await query(db, `select ${receiptFields} from orders where order_no = $1`, [order_no]);
-    return { ...receipt, discount: adjustment.discount, tax: adjustment.tax };
+    return { ...receipt, discount: adjustment.discount, tax: adjustment.tax, [placed]: true };
   });
 }
 
@@ -92,7 +95,7 @@ async function updateStatus({ order_no, status, actor }) {
     await query(db, 'insert into order_log (order_no, status) values ($1, $2)', [order_no, status]);
     if (actor) await query(db, 'insert into admin_activity (admin_id, action) values ($1, $2)',
       [actor, `Order ${order_no}: ${order.status} → ${status}`.slice(0, 100)]);
-    return { order_no, status };
+    return { order_no, status, [placed]: true };
   });
 }
 

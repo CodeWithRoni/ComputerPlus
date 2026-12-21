@@ -98,6 +98,7 @@ export function MediaLibrary({ products, settings, upload, busy }) {
 
 export function OrderPreview({ order, close, statuses, updateStatus, busy, call, onShipmentSaved }) {
   const [details, setDetails] = useState(null);
+  const [messages, setMessages] = useState(null);
   const [error, setError] = useState('');
   const dialog = useRef(null);
   useEffect(() => {
@@ -109,8 +110,11 @@ export function OrderPreview({ order, close, statuses, updateStatus, busy, call,
     api('shop.order.track', { order_no: order.order_no, phone: order.phone })
       .then((data) => { if (active) setDetails(data); })
       .catch((failure) => { if (active) setError(failure.message); });
-    return () => { active = false; };
-  }, [order]);
+    // Load again after a status change: new messages may have gone out.
+    const timer = setTimeout(() => call('messages', { order_no: order.order_no })
+      .then((rows) => { if (active) setMessages(rows); }).catch(() => { if (active) setMessages([]); }), 1500);
+    return () => { active = false; clearTimeout(timer); };
+  }, [order, call]);
   return <dialog ref={dialog} className="console-order-drawer" aria-labelledby="order-preview-title" onClose={close}>
     <div className="console-panel-heading">
       <h2 id="order-preview-title">{order?.order_no || 'Order details'}</h2>
@@ -132,6 +136,12 @@ export function OrderPreview({ order, close, statuses, updateStatus, busy, call,
         <ul>{details.items.map((item, index) => <li key={index}>{item.name} × {item.qty}</li>)}</ul>
         <h3>Status timeline</h3>
         <ol>{details.log.map(({ status, at }, index) => <li key={index}>{statuses[status] || status} · {fdatetime(at)}</li>)}</ol>
+      </>}
+      {messages && <>
+        <h3>Messages to the customer</h3>
+        {messages.length ? <ul className="console-messages">{messages.map((m, index) => <li key={index} className={m.ok ? 'ok' : 'bad'}>
+          {m.channel === 'sms' ? 'SMS' : 'Email'} · {statuses[m.step] || m.step} · {m.recipient} · {m.ok ? 'sent' : `failed: ${m.error}`} · {fdatetime(m.created_at)}
+        </li>)}</ul> : <p className="muted">No email or SMS sent for this order. Set SMS_URL or SMTP_URL on the server to send them.</p>}
       </>}
     </>}
   </dialog>;

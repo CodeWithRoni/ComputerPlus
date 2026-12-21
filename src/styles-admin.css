@@ -537,3 +537,5 @@ button.business-stat:hover { cursor: pointer; border-color: #70a7bb; background:
 .console-gallery legend small { font-weight: 600; color: var(--muted); }
 .console-gallery-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
 .console-gallery > .btn { justify-self: start; }
+.console-messages { display: grid; gap: 4px; padding-left: 18px; font-size: 13px; }
+.console-messages .bad { color: #b4232e; }

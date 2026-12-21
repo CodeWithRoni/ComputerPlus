@@ -10,7 +10,8 @@ import { createHandler } from '../../supabase/functions/geargrid-api/handler.js'
 import { readMedia } from '../../supabase/functions/geargrid-api/media.js';
 import { createAuth } from './auth.js';
 import { pool, query } from './db.js';
-import { storeData } from './store.js';
+import { storeData, placed } from './store.js';
+import { createNotifier } from './notify.js';
 import { workspace, publishedContent, publishedList } from './workspace.js';
 import { askQuestion, feedbackAdmin, productFeedback, saveReview } from './feedback.js';
 import { commerceAdmin } from './commerce.js';
@@ -28,7 +29,14 @@ const origin = storeUrl.origin;
 const trustProxy = env.TRUST_PROXY === '1';
 const config = { ...env, STORE_URL: storeUrl.href, ALLOWED_ORIGIN: origin, GEARGRID_AUTH_CONFIG_TOKEN: '' };
 const auth = createAuth(config);
-const handle = createHandler(config, storeData, auth, consoleData, async (file) => {
+const notifier = createNotifier(config);
+// Order messages go out after the answer, so checkout and the admin panel never wait for them.
+async function storeWithMessages(action, payload, customerId) {
+  const result = await storeData(action, payload, customerId);
+  if (result?.[placed]) setImmediate(() => notifier.orderStep(result.order_no, action === 'place_order' ? 'new' : result.status));
+  return result;
+}
+const handle = createHandler(config, storeWithMessages, auth, consoleData, async (file) => {
   const { type, bytes } = await readMedia(file);
   const id = randomUUID();
   await query(pool, 'insert into media (id, content_type, content) values ($1, $2, $3)', [id, type, Buffer.from(bytes)]);
@@ -178,6 +186,7 @@ const server = createServer(async (req, res) => {
 
 server.listen(port, env.HOST || '127.0.0.1', () => {
   console.log(`Computer Plus listening on ${env.HOST || '127.0.0.1'}:${port} for ${origin}`);
+  console.log(`Order messages: email ${notifier.enabled.email ? 'on' : 'off'}, SMS ${notifier.enabled.sms ? 'on' : 'off'}`);
   if (!auth.emailEnabled) console.log('Store email is off (no SMTP_URL/MAIL_FROM): new customer accounts are ready without email confirmation.');
 });
 
