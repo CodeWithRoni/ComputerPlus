@@ -109,7 +109,23 @@ VPS-এ যা হয়: নতুন version আলাদা folder-এ build 
 | Backup-গুলো কোথায় | `/var/backups/computerplus/` |
 | একটা backup ফিরিয়ে আনা | `sudo systemctl stop computerplus && sudo -u postgres pg_restore --clean --if-exists -d computerplus /var/backups/computerplus/FILE.dump && sudo systemctl start computerplus` |
 
-Karvio-র whole-server backup শুধু Karvio-কে ধরে। Computer Plus-এর backup ফাইলগুলো মাঝে মাঝে VPS-এর বাইরে (নিজের কম্পিউটার বা cloud) কপি করে রাখবেন।
+### Google Drive-এ পুরো সার্ভারের backup (Karvio-র VPS-এ)
+
+Karvio-র রাত ১২টার backup (`karvio-nightly`) পুরো VPS-কে একটা তালাবদ্ধ ফাইলে আপনার Google Drive-এ পাঠায়। এতে থাকে:
+- Karvio আর তার সব shop
+- Computer Plus-এর database, setting, Caddy ফাইল আর GitHub deploy key
+- সার্ভারের অন্য সব database
+- সার্ভারের SSH পরিচয়
+
+Computer Plus setup আর প্রতিটা update-এর সময় `/etc/server-apps.d/computerplus.app`-এ নিজেকে নিবন্ধন করে। তাই এটা আপনাআপনি backup-এ থাকে।
+
+**নতুন VPS-এ সরানো:**
+1. নতুন VPS-এ Karvio install করুন।
+2. `karvio-restore-server` চালান। এটা Karvio ফিরিয়ে আনবে, Computer Plus GitHub থেকে নতুন করে বসিয়ে আগের data আর setting বসাবে, তারপর একটা তালিকা দেখাবে কোথায় কোথায় নতুন IP দিতে হবে।
+3. সেই তালিকা অনুযায়ী Cloudflare-এ `computerplus.com.bd`, `www` (আর Karvio-র record) নতুন IP-তে দিন।
+4. GitHub-এ প্রতিটা repo-র `VPS_HOST` secret বদলান। `VPS_SSH_KEY` আর `VPS_KNOWN_HOSTS` আগের মতোই থাকবে।
+
+বিস্তারিত Karvio-র `docs/OPERATIONS.md`-এর section 6-এ। VPS-এর ভেতরের `/var/backups/computerplus`-এর রাতের backup এর বাইরে বাড়তি নিরাপত্তা।
 
 ## ৬. Email (ঐচ্ছিক, তবে ভালো)
 
