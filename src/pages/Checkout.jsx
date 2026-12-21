@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useShop, cartLines } from '../lib/store';
 import { api, newRef } from '../lib/api';
@@ -27,12 +27,41 @@ export default function Checkout({ session }) {
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState('');
   const ref = useRef(newRef()); // the same order is never placed twice, even if "Place order" is pressed again after a network error
+  const [couponInput, setCouponInput] = useState('');
+  const [coupon, setCoupon] = useState('');
+  const [quote, setQuote] = useState(null); // the server's total: coupon discount and tax included
+  const [couponError, setCouponError] = useState('');
 
   const lines = cartLines(cart, catalog).filter((l) => l.product && l.product.in_stock);
+  const items = lines.map((l) => ({ product_id: l.product_id, qty: l.qty }));
+  const quoteKey = JSON.stringify([items, f.area, coupon]);
+  useEffect(() => {
+    if (!items.length) return undefined;
+    let active = true;
+    api('shop.order.quote', { items, area: f.area, coupon }).then((result) => {
+      if (active) setQuote({ key: quoteKey, ...result });
+    }).catch((issue) => {
+      if (!active) return;
+      setQuote(null);
+      if (coupon) {
+        setCouponError(issue.message === 'Coupon is unavailable' ? 'This coupon is not valid.' : issue.message);
+        setCoupon('');
+      }
+    });
+    return () => { active = false; };
+  }, [quoteKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!lines.length) return <Empty title="Your cart is empty"><Link className="btn btn-primary" to="/products">Start shopping</Link></Empty>;
   const subtotal = Math.round(lines.reduce((s, l) => s + l.qty * l.product.price, 0) * 100) / 100;
   const delivery = f.area === 'outside' ? shop.delivery.outside : shop.delivery.inside;
-  const total = subtotal + delivery;
+  const priced = quote?.key === quoteKey ? quote : null;
+  const total = priced ? priced.total : subtotal + delivery;
+  const applyCoupon = () => {
+    const code = couponInput.trim().toUpperCase();
+    setCouponError('');
+    if (!/^[A-Z0-9-]{3,32}$/.test(code)) { setCouponError('Write the coupon code, e.g. SAVE10'); return; }
+    setCoupon(code);
+  };
   const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setErrors({ ...errors, [k]: '' }); };
   const pick = (k, v) => () => setF({ ...f, [k]: v });
 
@@ -52,6 +81,7 @@ export default function Checkout({ session }) {
     ev.preventDefault();
     setFail('');
     if (!check()) return;
+    if (coupon && !priced) { setFail('Checking your coupon. Try again in a moment.'); return; }
     setBusy(true);
     try {
       const { data, error } = await customerAuth.getSession();
@@ -59,8 +89,8 @@ export default function Checkout({ session }) {
       const r = await api('shop.order.create', {
         name: f.name, phone: f.phone, address: f.address, area: f.area, note: f.note, payment: f.payment,
         bkash_sender: f.payment === 'bkash' ? f.bkash_sender : '', bkash_trx: f.payment === 'bkash' ? f.bkash_trx.trim() : '',
-        company: f.company, client_ref: ref.current,
-        items: lines.map((l) => ({ product_id: l.product_id, qty: l.qty }))
+        company: f.company, client_ref: ref.current, items,
+        ...(coupon ? { coupon } : {}), ...(priced ? { expected_total: priced.total } : {}),
       }, data.session?.access_token);
       if (!session) try { localStorage.setItem(SAVED, JSON.stringify({ name: f.name.trim(), phone: bdPhone(f.phone), address: f.address.trim(), area: f.area })); } catch { /* private mode */ }
       try { sessionStorage.setItem(`electronics_order_${r.order_no}`, JSON.stringify({ ...r, phone: bdPhone(f.phone), lines: lines.map((l) => ({ name: l.product.name, qty: l.qty, unit: l.product.unit, total: l.qty * l.product.price })) })); } catch { /* fine */ }
@@ -70,6 +100,7 @@ export default function Checkout({ session }) {
     } catch (e) {
       setFail(e.message);
       if (/no longer sold|out of stock|left|refresh/i.test(e.message)) load();
+      if (/total changed|coupon/i.test(e.message)) setQuote(null);
     } finally { setBusy(false); }
   };
 
@@ -136,7 +167,19 @@ export default function Checkout({ session }) {
           {lines.map((l) => <div className="sum-row" key={l.product_id}><span>{fqty(l.qty, l.product.unit)} × {l.product.name}</span><span>{money(l.qty * l.product.price, shop.currency)}</span></div>)}
           <div className="sum-row" style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}><span>Subtotal</span><b>{money(subtotal, shop.currency)}</b></div>
           <div className="sum-row"><span>Delivery</span><b>{money(delivery, shop.currency)}</b></div>
+          {priced?.discount > 0 && <div className="sum-row"><span>Coupon {coupon}</span><b>−{money(priced.discount, shop.currency)}</b></div>}
+          {priced?.tax > 0 && <div className="sum-row"><span>{priced.tax_label || 'Tax'}</span><b>{money(priced.tax, shop.currency)}</b></div>}
           <div className="sum-row total"><span>Total</span><span>{money(total, shop.currency)}</span></div>
+          {coupon ? <div className="sum-row"><small className="muted">Coupon <b>{coupon}</b> applied</small>
+            <button type="button" className="link" onClick={() => { setCoupon(''); setCouponInput(''); }}>Remove</button></div>
+            : <div className="coupon-row" style={{ display: 'flex', gap: 8 }}>
+              <label className="field" style={{ flex: 1 }}>
+                <input aria-label="Coupon code" value={couponInput} onChange={(event) => { setCouponInput(event.target.value); setCouponError(''); }}
+                  onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); applyCoupon(); } }}
+                  placeholder="Coupon code" autoCapitalize="characters" autoComplete="off" maxLength={32} aria-invalid={!!couponError} /></label>
+              <button type="button" className="btn" onClick={applyCoupon}>Apply</button>
+            </div>}
+          {couponError && <small className="err" role="alert">{couponError}</small>}
           {fail && <div className="errbox" role="alert">{fail}</div>}
           <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy}>{busy ? <><span className="spin" aria-hidden="true" /> Placing order…</> : `Place order — ${money(total, shop.currency)}`}</button>
           <small className="muted">The shop will call you to confirm. {f.payment === 'cod' ? 'Pay in cash when the product arrives.' : ''}</small>

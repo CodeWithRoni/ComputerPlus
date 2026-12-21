@@ -1,9 +1,9 @@
 import { httpsUrl } from './settings.js';
 
 export const registrationEmailDefaults = {
-  shop_name: 'GearGrid',
-  logo: 'https://codewithroni.github.io/GearGrid/apple-touch-icon.png',
-  website: 'https://codewithroni.github.io/GearGrid/',
+  shop_name: 'Computer Plus',
+  logo: '',
+  website: '',
   subject: '',
   heading: 'Please confirm your email',
   message: 'Thanks for creating an account. Confirm your email address to finish setting up your account.',

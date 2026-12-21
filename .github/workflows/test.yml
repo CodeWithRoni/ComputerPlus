@@ -1,0 +1,53 @@
+name: Test Computer Plus
+# Every push to main and every pull request: build the site, check the server scripts, then run all checks
+# (tests/run.sh) against a fresh PostgreSQL. "Deploy to VPS" only sends commits that passed this workflow.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: computerplus
+          POSTGRES_PASSWORD: testpass
+          POSTGRES_DB: computerplus_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U computerplus"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Browser
+        run: |
+          if [ -x /usr/bin/google-chrome ]; then
+            echo "CHROME_PATH=/usr/bin/google-chrome" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: Check the server scripts
+        run: shellcheck deploy/*.sh tests/run.sh
+      - name: Build
+        run: npm run build
+      - name: Run all checks
+        env:
+          TEST_DATABASE_URL: postgres://computerplus:testpass@127.0.0.1:5432/computerplus_test
+        run: bash tests/run.sh

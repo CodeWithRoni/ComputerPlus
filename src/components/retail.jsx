@@ -79,6 +79,11 @@ const icons = {
   instagram: <><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17.5 6.6h.01" /></>,
   youtube: <><rect x="2.5" y="5.5" width="19" height="13" rx="4" /><path d="m10 9 5 3-5 3z" /></>,
   bolt: <path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z" />,
+  compare: <><path d="M8 3v14M16 7v14" /><path d="m4 7 4-4 4 4M12 17l4 4 4-4" /></>,
+  tag: <><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Z" /><circle cx="7.5" cy="7.5" r="1.5" /></>,
+  badge: <><circle cx="12" cy="9" r="6" /><path d="m8.5 14-1.5 7 5-3 5 3-1.5-7" /><path d="m9.5 9 1.7 1.7 3.3-3.4" /></>,
+  headset: <path d="M4 15v-3a8 8 0 0 1 16 0v3M4 15a2 2 0 0 0 2 2h1v-5H6a2 2 0 0 0-2 2Zm16 0a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2Zm-3 2c0 2-2 4-5 4" />,
+  article: <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 7h8M8 11h8M8 15h5" /></>,
 };
 
 export function RetailIcon({ name, size = 24 }) {

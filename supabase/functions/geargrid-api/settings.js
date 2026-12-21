@@ -60,3 +60,17 @@ export function cleanFooter(payload) {
     powered_url: footerLink(payload.powered_url),
   };
 }
+
+export function cleanFlashDeal(payload) {
+  const title = String(payload.title || '').trim().slice(0, 80);
+  const ids = Array.isArray(payload.product_ids) ? payload.product_ids : [];
+  if (ids.length > 12 || ids.some((id) => typeof id !== 'string' || !id || id.length > 191))
+    throw new Error('Choose up to 12 products for the flash deal');
+  const products = [...new Set(ids)];
+  if (!payload.ends_at) return { title, ends_at: '', product_ids: products };
+  const ends = new Date(payload.ends_at);
+  if (Number.isNaN(ends.getTime()) || ends.getTime() > Date.now() + 366 * 24 * 3600 * 1000)
+    throw new Error('Choose an end time within the next year');
+  if (!products.length) throw new Error('Choose at least one product for the flash deal');
+  return { title, ends_at: ends.toISOString(), product_ids: products };
+}

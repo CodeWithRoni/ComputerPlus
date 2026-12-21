@@ -1,6 +1,6 @@
 import { cleanRegistrationEmail, publishRegistrationEmail } from './registration-email.js';
 import { pcSlots } from './pc-slots.js';
-import { cleanFooter, cleanSettings, httpsUrl } from './settings.js';
+import { cleanFlashDeal, cleanFooter, cleanSettings, httpsUrl } from './settings.js';
 
 const allowedPcSlots = new Set(['', 'none', ...pcSlots.map(({ id }) => id)]);
 
@@ -9,7 +9,7 @@ const phoneNorm = (value) => String(value || '').replace(/\D/g, '').replace(/^88
 export function createHandler(env, db, auth, consoleData, upload, extensions) {
   const allowed = env.ALLOWED_ORIGIN || 'https://codewithroni.github.io';
   const defaults = {
-    name: env.SHOP_NAME || 'GearGrid', open: true, currency: 'BDT',
+    name: env.SHOP_NAME || 'Computer Plus', open: true, currency: 'BDT',
     address: env.SHOP_ADDRESS || '', phone: env.SHOP_PHONE || '', email: env.SHOP_EMAIL || '',
     notice: '', cod: true, bkash: { enabled: Boolean(env.BKASH_NUMBER), number: env.BKASH_NUMBER || '', type: 'personal' },
     delivery: { inside: Number(env.DELIVERY_INSIDE || 70), outside: Number(env.DELIVERY_OUTSIDE || 130),
@@ -34,15 +34,19 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
   }
 
   async function catalog() {
-    const [results, { settings, groups, brands, attributes = [] }] = await Promise.all([db('catalog'), consoleData('snapshot')]);
+    const [results, { settings, groups, brands, attributes = [] }, pages = [], articles = []] = await Promise.all([
+      db('catalog'), consoleData('snapshot'), extensions?.publishedList?.({ section: 'pages' }),
+      extensions?.publishedList?.({ section: 'articles' }),
+    ]);
     const threshold = settings.low_stock_threshold ?? 5;
     const products = results.map((p) => ({
       ...p, price: Number(p.price), in_stock: p.stock > 0, low_stock: p.stock <= threshold,
+      rating: p.rating == null ? null : Number(p.rating), reviews: Number(p.reviews || 0),
       images: p.image ? [p.image] : [],
     }));
     const storefrontSettings = { ...settings };
     delete storefrontSettings.registration_email;
-    return { shop: configuredShop(settings), products, groups, brands, attributes, settings: storefrontSettings };
+    return { shop: configuredShop(settings), products, groups, brands, attributes, pages, articles: articles.slice(0, 3), settings: storefrontSettings };
   }
 
   async function createOrder(payload, customerId, preview = false) {
@@ -115,6 +119,7 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
       }
       case 'admin.settings.save': return consoleData('settings_patch', cleanSettings(payload));
       case 'admin.footer.save': return consoleData('settings_patch', { footer: cleanFooter(payload) });
+      case 'admin.flash_deal.save': return consoleData('settings_patch', { flash_deal: cleanFlashDeal(payload) });
       case 'admin.taxonomy.import': {
         const { kind, rows } = payload;
         if (!['group', 'category', 'brand'].includes(kind) || !Array.isArray(rows) || rows.length < 1 || rows.length > 500)
@@ -210,6 +215,14 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
       const { action, payload = {} } = await request.json();
       if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return fail('Invalid request');
       if (action === 'shop.content' && extensions) return ok(await extensions.publishedContent(payload));
+      if (action === 'shop.content.list' && extensions?.publishedList) return ok(await extensions.publishedList(payload));
+      if (extensions?.feedback && ['shop.feedback', 'customer.review.save', 'customer.question.ask'].includes(action)) {
+        const header = request.headers.get('Authorization');
+        const customerId = header ? await auth.customerId(header) : null;
+        if (action === 'shop.feedback') return ok(await extensions.feedback.product(payload, customerId));
+        if (!customerId) return fail('Please log in to continue.', 401);
+        return ok(await (action === 'customer.review.save' ? extensions.feedback.review : extensions.feedback.ask)(payload, customerId));
+      }
       if (action === 'shop.catalog') return ok(await catalog());
       if (action === 'shop.order.track')
         return ok(await db('track', { order_no: String(payload.order_no || ''), phone: phoneNorm(payload.phone) }));
@@ -237,7 +250,9 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
         if (!extensions) return ok(await admin(action, payload));
         const identity = await auth.adminIdentity(request.headers.get('Authorization'));
         if (!identity) return fail('Unauthorized', 401);
-        const readonly = ['admin.store', 'admin.products', 'admin.orders', 'admin.dashboard'].includes(action);
+        const feedbackOperation = extensions.feedback && action.startsWith('admin.feedback.') ? action.slice('admin.feedback.'.length) : null;
+        const readonly = ['admin.store', 'admin.products', 'admin.orders', 'admin.dashboard'].includes(action)
+          || ['list', 'counts'].includes(feedbackOperation);
         const operation = action.startsWith('admin.workspace.') ? action.slice('admin.workspace.'.length) : null;
         const commerceOperation = action.startsWith('admin.commerce.') ? action.slice('admin.commerce.'.length) : null;
         const staffActions = {
@@ -248,7 +263,8 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
         const safeList = operation === 'list' && !['adminUsers', 'activity'].includes(payload.section);
         if (!readonly && !safeList && identity.role !== 'admin' && !staffActions[identity.role]?.includes(action)) return fail('Administrator access required', 403);
         if (operation === 'audit') return fail('Unknown action', 404);
-        const result = commerceOperation ? await extensions.commerceAdmin(commerceOperation, payload, identity.id)
+        const result = feedbackOperation ? await extensions.feedback.admin(feedbackOperation, payload, identity.id)
+          : commerceOperation ? await extensions.commerceAdmin(commerceOperation, payload, identity.id)
           : operation ? await extensions.workspace(operation, payload, identity.id) : await admin(action, payload, identity.id);
         if (!readonly && operation !== 'list' && (!commerceOperation || ['saveInventory', 'saveShipment'].includes(commerceOperation))) {
           await extensions.workspace('audit', { action }, identity.id).catch((error) => console.error(error.code || error.message));

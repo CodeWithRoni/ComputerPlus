@@ -18,8 +18,14 @@ import Checkout from './pages/Checkout';
 import OrderDone from './pages/OrderDone';
 import Track from './pages/Track';
 import Wishlist from './pages/Wishlist';
+import Compare from './pages/Compare';
+import Brands from './pages/Brands';
+import Offers from './pages/Offers';
+import { Blog, ContentPage } from './pages/Content';
+import CompareBar from './components/CompareBar';
 import './styles-startech.css';
 import './styles-retail.css';
+import './styles-features.css';
 
 export default function App() {
   return <HashRouter><Shell /></HashRouter>;
@@ -99,7 +105,12 @@ function Shell() {
                 <Route path="/account/profile/:section?" element={<AccountDashboard key={session?.user.id} session={session} logout={logout} signingOut={signingOut} theme={theme} toggleTheme={toggleTheme} />} />
                 <Route path="/pc-builder" element={session === undefined ? <Spinner label="Loading PC Builder" /> : <PcBuilder key={session?.user.id} session={session} />} />
                 <Route path="/products" element={<Products />} />
-                <Route path="/p/:id" element={<Product />} />
+                <Route path="/p/:id" element={<Product session={session} />} />
+                <Route path="/compare" element={<Compare />} />
+                <Route path="/brands" element={<Brands />} />
+                <Route path="/offers" element={<Offers />} />
+                <Route path="/blog" element={<Blog />} />
+                <Route path="/content/:section/:slug" element={<ContentPage />} />
                 <Route path="/cart" element={<Cart />} />
                 <Route path="/checkout" element={session === undefined ? <Spinner label="Loading checkout" /> : <Checkout key={session?.user.id} session={session} />} />
                 <Route path="/done/:no" element={<OrderDone />} />
@@ -111,7 +122,8 @@ function Shell() {
           {catalog && !shop.open && location.pathname === '/track' && <Track />}
         </div>
       </main>
-      <StoreFooter settings={settings} shop={shop} />
+      <StoreFooter settings={settings} shop={shop} pages={catalog?.pages} blog={catalog?.articles?.length > 0} />
+      {catalog && <CompareBar products={catalog.products} />}
       <MobileShopNav session={session} />
       <div className="toasts" aria-live="polite">{toasts.map((t) => <div key={t.id} className={`toast ${t.kind === 'err' ? 'err' : ''}`}>{t.msg}</div>)}</div>
     </div>

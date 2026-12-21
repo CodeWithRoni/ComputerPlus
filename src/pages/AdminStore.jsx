@@ -39,7 +39,7 @@ export function StoreSettings({ initial, save, upload, busy, section }) {
     {!isBanner && <section className="console-panel">
       <div className="console-panel-heading"><div><h2>Brand & inventory</h2><p>Use an HTTPS image link or upload directly from your device.</p></div></div>
       <div className="console-settings-grid">
-        {field('shop_name', 'Store name', { maxLength: 80, placeholder: 'GearGrid' })}
+        {field('shop_name', 'Store name', { maxLength: 80, placeholder: 'Computer Plus' })}
         {field('low_stock_threshold', 'Low stock alert threshold', { type: 'number', min: 0, max: 100000, required: true })}
         {media('header_logo', 'Header logo')}
         {media('favicon', 'Browser tab icon (favicon)')}

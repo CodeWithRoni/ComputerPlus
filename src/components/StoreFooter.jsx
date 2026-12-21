@@ -2,8 +2,15 @@ import { footerSettings, footerSocials } from '../lib/footer';
 import { RetailIcon } from './retail';
 import { brandLogo, brandName } from '../lib/brand';
 
-export default function StoreFooter({ settings, shop }) {
+export default function StoreFooter({ settings, shop, pages = [], blog = false }) {
   const footer = footerSettings(settings, shop);
+  // Published information pages, all brands and the blog are added after the admin's own links.
+  const extra = [
+    ...pages.map(({ title, slug }) => ({ label: title, url: `#/content/pages/${slug}` })),
+    { label: 'All brands', url: '#/brands' },
+    ...(blog ? [{ label: 'Blog', url: '#/blog' }] : []),
+  ];
+  footer.links = [...footer.links, ...extra.filter((link) => !footer.links.some(({ url }) => url === link.url))];
   const socials = footerSocials.filter(([key]) => footer[key]);
   const apps = [
     [footer.play_label, footer.play_url, 'playstore'],

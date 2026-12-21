@@ -3,7 +3,7 @@ export const footerSocials = [
 ];
 
 export function footerSettings(settings = {}, shop = {}) {
-  const company = settings.shop_name || shop.name || 'GearGrid';
+  const company = settings.shop_name || shop.name || 'Computer Plus';
   return {
     support_heading: 'Support', links_heading: 'About us', contact_heading: 'Stay connected',
     phone: shop.phone || shop.tel || '', support_hours: '',
