@@ -1,5 +1,5 @@
 # Computer Plus on a server whose web traffic goes through Caddy (for example the Karvio VPS).
-# setup-ubuntu.sh writes this to /etc/caddy/sites/computerplus.caddy with DOMAIN_NAME replaced.
+# setup-ubuntu.sh writes this to /etc/caddy/sites/computerplus.caddy with the domain filled in.
 # Caddy gets the HTTPS certificates by itself once the domain's DNS points at this server.
 DOMAIN_NAME {
 	encode zstd gzip
