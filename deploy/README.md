@@ -129,36 +129,22 @@ Computer Plus setup আর প্রতিটা update-এর সময় `/et
 
 ## ৬. Email আর SMS (ঐচ্ছিক, তবে ভালো)
 
-Email সেট না করলে নতুন customer account সাথে সাথে চালু হয়, কিন্তু "Forgotten Password" কাজ করে না। চালু করতে:
+সবচেয়ে সহজ উপায় admin panel থেকে সেট করা: **Settings → Email & SMS Gateway**। শুধু মূল admin এটা খুলতে পারে, staff পারে না।
 
-```bash
-sudo nano /etc/computerplus/computerplus.env
-```
-```
-SMTP_URL=smtps://USERNAME:PASSWORD@smtp.example.com:465
-MAIL_FROM="Computer Plus <no-reply@computerplus.com.bd>"
-```
+- **Email (SMTP):** server, port, username, password, sender-এর নাম আর ঠিকানা, আর নতুন order-এর email কোন ঠিকানায় যাবে। Gmail হলে 2-step verification চালু করে একটা **App password** বানিয়ে সেটা দিন।
+- **SMS:** provider বেছে নিন (BulkSMSBD, Alpha SMS, MiM SMS, অথবা অন্য), তারপর API key আর Sender ID দিন। কোন কোন ধাপে SMS যাবে সেটাও বেছে নিন।
+- Save করার পর "Send test email" আর "Send test SMS" দিয়ে পরীক্ষা করুন।
+- Password আর API key একবার save করলে আর দেখানো হয় না, শুধু "saved" দেখায়। ঘর খালি রেখে save করলে আগেরটাই থাকে। এগুলো শুধু সার্ভারের database-এ থাকে, storefront-এ কখনো যায় না। Backup-এ database থাকে, আর backup gpg দিয়ে তালা দেওয়া।
 
-Username-এ `@` থাকলে `%40` লিখবেন। তারপর `sudo systemctl restart computerplus`।
+Email চালু থাকলে:
+- নতুন customer account email দিয়ে confirm করতে হয়।
+- "Forgotten Password" কাজ করে।
+- account থেকে order করলে customer প্রতিটা ধাপে email পায়।
+- নতুন order-এর email দোকানের ঠিকানায় যায়।
 
-Email চালু থাকলে order-এর email-ও যায়:
-- account থেকে order করলে customer প্রতিটা ধাপে email পায় (order পেলাম, confirm, courier-এ দেওয়া, delivered, cancel)।
-- প্রতিটা নতুন order-এর email দোকানের ঠিকানায় যায়। ঠিকানা দিতে একই file-এ লিখুন `ORDER_EMAIL_TO=orders@computerplus.com.bd`। না দিলে `SHOP_EMAIL`-এ যায়।
+SMS চালু থাকলে customer প্রতিটা বেছে নেওয়া ধাপে SMS পায়, সাথে order track করার লিংক। Admin → Orders-এ কোনো order খুললে "Messages to the customer" অংশে দেখাবে কোন email বা SMS গেছে আর কোনটা যায়নি।
 
-### Order-এর SMS
-
-Customer-এর মোবাইলে প্রতিটা ধাপে SMS যায়, সাথে order track করার লিংক। আপনার SMS provider-এর (BulkSMSBD, Alpha SMS ইত্যাদি) send লিংকটা একই file-এ লিখুন। নম্বরের জায়গায় `{to}`, লেখার জায়গায় `{message}` বসাবেন। যেমন BulkSMSBD-র জন্য:
-
-```
-SMS_URL=https://bulksmsbd.net/api/smsapi?api_key=আপনার_KEY&type=text&senderid=আপনার_SENDER_ID&number={to}&message={message}
-SMS_OK=202
-```
-
-- `SMS_OK`: SMS গেলে provider-এর উত্তরে যে লেখা থাকে (BulkSMSBD-তে `202`)। না মিললে SMS "failed" হিসেবে দেখায়।
-- শুধু কিছু ধাপে SMS পাঠাতে চাইলে, যেমন: `ORDER_SMS_STATUSES=new,shipped`।
-- Key শুধু এই file-এ থাকে। browser বা admin panel-এ কখনো যায় না, log-এও লেখা হয় না।
-
-তারপর `sudo systemctl restart computerplus`। `journalctl -u computerplus -n 5`-এ দেখবেন `Order messages: email on, SMS on`। Admin → Orders-এ কোনো order খুললে "Messages to the customer" অংশে দেখাবে কোন email বা SMS গেছে আর কোনটা যায়নি।
+পুরনো উপায়ও এখনো কাজ করে: `/etc/computerplus/computerplus.env`-এ `SMTP_URL`, `MAIL_FROM`, `SMS_URL` ইত্যাদি লেখা (`deploy/computerplus.env.example` দেখুন)। Admin panel-এ একবার save করলে তখন থেকে panel-এর settings-ই চলে।
 
 ## ৭. দোকান সাজানো (admin panel)
 

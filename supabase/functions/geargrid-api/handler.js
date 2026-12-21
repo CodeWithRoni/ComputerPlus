@@ -147,6 +147,10 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
       case 'admin.products': return db('admin_products');
       case 'admin.dashboard': return db('admin_dashboard');
       case 'admin.orders': return db('admin_orders');
+      // Email and SMS gateway settings: the main administrator only (staff roles are refused above).
+      case 'admin.messaging.get': return extensions.messaging.view();
+      case 'admin.messaging.save': return extensions.messaging.save(payload);
+      case 'admin.messaging.test': return extensions.messaging.test(payload);
       case 'admin.product.upsert': {
         const p = payload.product || {};
         const price = Number(p.price);

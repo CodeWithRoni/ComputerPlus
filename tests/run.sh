@@ -19,7 +19,7 @@ LOGS="$(mktemp -d)"
 STORE_URL=http://127.0.0.1:3001/ PORT=3001 node backend/postgres/server.js > "$LOGS/shop.log" 2>&1 &
 SHOP=$!
 STORE_URL=http://127.0.0.1:3002/ PORT=3002 SMTP_URL='smtp://127.0.0.1:2525?ignoreTLS=true' MAIL_FROM='Computer Plus <shop@example.com>' \
-  SHOP_EMAIL=orders@example.com SMS_URL='http://127.0.0.1:2526/send?key=secret&to={to}&msg={message}' SMS_OK='SUBMITTED' \
+  SHOP_EMAIL=orders@example.com SMS_URL='http://127.0.0.1:2526/send?key=secret&to={to}&msg={message}' SMS_OK='SUBMITTED' SMS_ALLOW_LOCAL=1 \
   node backend/postgres/server.js > "$LOGS/email.log" 2>&1 &
 MAIL=$!
 trap 'kill $SHOP $MAIL 2>/dev/null; rm -rf "$LOGS"' EXIT

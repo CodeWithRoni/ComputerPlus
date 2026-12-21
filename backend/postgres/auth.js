@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import nodemailer from 'nodemailer';
+import { mailer as currentMailer } from './messaging.js';
 import { registrationEmailTemplate } from '../../supabase/functions/geargrid-api/registration-email.js';
 import { pool, query, transaction, uniqueViolation } from './db.js';
 
@@ -58,9 +58,9 @@ async function session(db, account) {
 }
 
 export function createAuth(env) {
-  const mailer = env.SMTP_URL && env.MAIL_FROM ? nodemailer.createTransport(env.SMTP_URL) : null;
-
+  // The email server can change in the admin panel, so it is looked up each time.
   async function send(account, to, purpose) {
+    const mailer = await currentMailer(env);
     if (!mailer) throw new Error('Account email is temporarily unavailable');
     const [{ settings }] = await query(pool, 'select settings from store_settings where singleton = 1');
     const value = await token(pool, account.id, purpose, purpose === 'reset' ? 1800 : 86400, to);
@@ -72,7 +72,7 @@ export function createAuth(env) {
       : { subject: purpose === 'reset' ? 'Reset your password' : 'Confirm your new email address' };
     try {
       await mailer.sendMail({
-        from: env.MAIL_FROM, to, subject: message.subject, text: link.href,
+        to, subject: message.subject, text: link.href,
         html: message.html?.replace('{{ .ConfirmationURL }}', link.href.replaceAll('&', '&amp;')),
       });
     } catch (error) {
@@ -105,7 +105,7 @@ export function createAuth(env) {
   }
 
   return {
-    emailEnabled: Boolean(mailer),
+    emailEnabled: async () => Boolean(await currentMailer(env)),
     signIn: (login, password) => signIn(login, password, true),
     refresh: (value) => refresh(value, true),
     async adminIdentity(header) {
@@ -126,6 +126,7 @@ export function createAuth(env) {
     },
     async customer(action, payload, request) {
       const access = bearer(request.headers.get('Authorization'));
+      const mailer = ['customer.register', 'customer.forgot', 'customer.update'].includes(action) ? await currentMailer(env) : null;
       switch (action) {
         case 'customer.sign_in': return signIn(payload.email, payload.password);
         case 'customer.refresh': return refresh(payload.refresh_token);

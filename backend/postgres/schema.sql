@@ -109,6 +109,13 @@ create index if not exists orders_created on orders (created_at desc, order_no);
 create index if not exists orders_customer on orders (customer_id, created_at desc, order_no);
 create index if not exists orders_phone on orders (phone);
 
+-- Settings only the server reads (email server, SMS gateway, payment keys); never sent to the storefront.
+create table if not exists private_settings (
+  name varchar(32) primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
 -- Every order email and SMS attempt, shown on the order in the admin panel.
 create table if not exists order_notifications (
   id bigserial primary key,

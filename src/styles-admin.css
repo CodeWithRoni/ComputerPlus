@@ -539,3 +539,15 @@ button.business-stat:hover { cursor: pointer; border-color: #70a7bb; background:
 .console-gallery > .btn { justify-self: start; }
 .console-messages { display: grid; gap: 4px; padding-left: 18px; font-size: 13px; }
 .console-messages .bad { color: #b4232e; }
+.console-note { padding: 12px 14px; border-radius: 8px; background: color-mix(in srgb, var(--fiber) 9%, var(--panel)); border: 1px solid color-mix(in srgb, var(--fiber) 25%, transparent); font-size: 13px; }
+.console-success { padding: 10px 14px; border-radius: 8px; background: #eaf8ee; color: #16643c; }
+.console-switch { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; white-space: nowrap; }
+.console-switch input { width: 18px; height: 18px; min-height: 0; }
+.console-saved { margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: #eaf8ee; color: #16643c; font-size: 11px; font-weight: 800; }
+.console-test-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.console-test-row input { flex: 1 1 220px; max-width: 360px; }
+.console-steps { display: flex; flex-wrap: wrap; gap: 8px 18px; border: 0; padding: 0; margin: 14px 0 0; }
+.console-steps legend { font-weight: 800; margin-bottom: 6px; }
+.console-check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 10px; cursor: pointer; }
+.console-check input, .console-switch input { width: 17px; height: 17px; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--fiber, #e0531f); }
+.console-steps .console-check { margin-top: 0; }

@@ -31,6 +31,7 @@ async function lastLink() {
   const match = /token=([\w-]{43})&(?:amp;)?purpose=(\w+)/.exec(mail);
   return { token: match?.[1], purpose: match?.[2], mail };
 }
+const expectFail = async (label, promise, pattern) => { try { await promise; check(label, false, 'no error'); } catch (e) { check(label, pattern.test(e.message), e.message); } };
 const failsWith = async (promise, pattern) => { try { await promise; return false; } catch (e) { return pattern.test(e.message); } };
 
 const email = 'mail-user@example.com';
@@ -69,7 +70,7 @@ check('sign in with the new address', s3.user.email === 'new-address@example.com
 const texts = [];
 const gateway = createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
-  texts.push({ to: url.searchParams.get('to'), msg: url.searchParams.get('msg') });
+  texts.push({ to: url.searchParams.get('to'), msg: url.searchParams.get('msg'), raw: req.url });
   res.end(url.searchParams.get('to') === '8801999999999' ? 'ERROR: blocked number' : 'SMS SUBMITTED');
 });
 await new Promise((resolve) => gateway.listen(2526, '127.0.0.1', resolve));
@@ -101,6 +102,34 @@ await new Promise((r) => setTimeout(r, 300));
 const failed = await api('admin.commerce.messages', { order_no: blocked.order_no }, A);
 check('a refused SMS is shown as failed', failed.some((m) => m.channel === 'sms' && !m.ok && m.error.includes('blocked')), JSON.stringify(failed));
 check('guest order: no customer email', !inbox.some((m) => m.includes(blocked.order_no) && /^To: (?!orders@)/m.test(m)));
+// Email & SMS set from the admin panel: keys are write-only, a blank box keeps them, the panel's settings win.
+const view0 = await api('admin.messaging.get', {}, A);
+check('panel shows the env settings are in use', view0.source === 'env' && view0.env_sms && view0.env_email);
+await api('admin.messaging.save', {
+  email: { enabled: false, host: 'smtp.example.com', port: 587, security: 'starttls', user: 'shop@example.com', password: 'mail-secret-1', from_address: 'shop@example.com' },
+  sms: { enabled: true, provider: 'custom', url: 'http://127.0.0.1:2526/send?key={key}&from={sender}&to={to}&msg={message}', key: 'panel-key-123', sender: 'CPLUS', ok: 'SUBMITTED', steps: ['new', 'shipped'] },
+}, A);
+const view1 = await api('admin.messaging.get', {}, A);
+check('saved password and key are never sent back', !JSON.stringify(view1).includes('panel-key-123') && !JSON.stringify(view1).includes('mail-secret-1')
+  && view1.sms.has_key && view1.email.has_password && view1.source === 'panel');
+await api('admin.messaging.save', { email: { ...view1.email, password: '' }, sms: { ...view1.sms, key: '', sender: 'CPLUS2' } }, A);
+texts.length = 0;
+await api('admin.messaging.test', { channel: 'sms', to: '01712345678' }, A);
+check('test SMS uses the saved key (blank box kept it)', texts[0]?.to === '8801712345678' && /key=panel-key-123/.test(texts[0].raw) && /from=CPLUS2/.test(texts[0].raw), texts[0]?.raw);
+await expectFail('test SMS needs a valid number', api('admin.messaging.test', { channel: 'sms', to: '12345' }, A), /mobile number/);
+await expectFail('gateway address must be https', api('admin.messaging.save', { sms: { enabled: true, url: 'http://evil.example.com/?to={to}&m={message}' } }, A), /https/);
+await expectFail('gateway address needs {to} and {message}', api('admin.messaging.save', { sms: { enabled: true, url: 'https://sms.example.com/send' } }, A), /\{to\}/);
+await expectFail('panel email is off, so a test email is refused', api('admin.messaging.test', { channel: 'email', to: 'a@example.com' }, A), /Turn on email/);
+const refused = await api('admin.messaging.test', { channel: 'sms', to: '01999999999' }, A).then(() => '', (e) => e.message);
+check('a refused test SMS says why, without the key', refused.includes('blocked') && !refused.includes('panel-key-123'), refused);
+texts.length = 0;
+const third = await api('shop.order.create', { name: 'Mina Akter', phone: '01812345678', address: 'House 5, Mirpur, Dhaka', area: 'inside',
+  payment: 'cod', client_ref: 'ref-mail-0003', items: [{ product_id: stocked.id, qty: 1 }] }, s3.access_token);
+await wait(() => texts.length >= 1);
+await api('admin.order.status', { order_no: third.order_no, status: 'confirmed' }, A);
+await new Promise((r) => setTimeout(r, 600));
+check('order SMS now goes through the panel gateway, only for chosen steps', texts.length === 1 && /key=panel-key-123/.test(texts[0].raw) && texts[0].msg.includes(third.order_no));
+
 gateway.close();
 
 smtp.close();

@@ -1,20 +1,10 @@
 // Order messages: an email to the customer (when the order belongs to an account) and to the shop, and an
 // SMS to the customer's mobile number. They are sent after the order is saved, never hold up checkout, and
 // every attempt is written to order_notifications so the admin panel can show what went out.
-//
-// Settings (in /etc/computerplus/computerplus.env, never in the browser):
-//   SMTP_URL, MAIL_FROM          the same mail server used for account emails
-//   ORDER_EMAIL_TO               where new-order emails for the shop go (default SHOP_EMAIL)
-//   SMS_URL                      the SMS provider's send address, with {to} and {message} where the number
-//                                and text go, for example (BulkSMSBD):
-//                                https://bulksmsbd.net/api/smsapi?api_key=KEY&type=text&senderid=ID&number={to}&message={message}
-//   SMS_METHOD                   GET (default) or POST (the query part is then sent as a form body)
-//   SMS_OK                       text the provider's reply contains when the SMS was accepted (optional)
-//   ORDER_SMS_STATUSES           which order steps send an SMS (default: new,confirmed,shipped,delivered,cancelled)
-import nodemailer from 'nodemailer';
+// The email server and SMS gateway are set in the admin panel (Settings → Email & SMS); see messaging.js.
 import { pool, query } from './db.js';
+import { STEPS, mailer, messagingConfig, sendSms } from './messaging.js';
 
-const STEPS = ['new', 'confirmed', 'shipped', 'delivered', 'cancelled'];
 const money = (n) => 'BDT ' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -35,42 +25,29 @@ export function smsText(step, order, shop, trackUrl) {
   return `${lines[step]} Track: ${trackUrl}`;
 }
 
-export function createNotifier(env, fetcher = fetch) {
-  const mailer = env.SMTP_URL && env.MAIL_FROM ? nodemailer.createTransport(env.SMTP_URL) : null;
-  const smsUrl = env.SMS_URL && /\{to\}/.test(env.SMS_URL) && /\{message\}/.test(env.SMS_URL) ? env.SMS_URL : '';
-  const smsSteps = new Set((env.ORDER_SMS_STATUSES || STEPS.join(',')).split(',').map((s) => s.trim()).filter((s) => STEPS.includes(s)));
-  const shopInbox = env.ORDER_EMAIL_TO || env.SHOP_EMAIL || '';
-  if (env.SMS_URL && !smsUrl) console.error('SMS_URL needs {to} and {message} in it; order SMS is off.');
+const headings = {
+  new: (no) => `Thank you! We received your order ${no}.`,
+  confirmed: (no) => `Your order ${no} is confirmed and being packed.`,
+  shipped: (no) => `Your order ${no} is on its way.`,
+  delivered: (no) => `Your order ${no} was delivered. Thank you!`,
+  cancelled: (no) => `Your order ${no} was cancelled.`,
+};
 
+export function createNotifier(env) {
   async function record(order_no, channel, recipient, step, error) {
     await query(pool, `insert into order_notifications (order_no, channel, recipient, step, ok, error) values ($1, $2, $3, $4, $5, $6)`,
       [order_no, channel, recipient.slice(0, 254), step, !error, String(error || '').slice(0, 300)]).catch(() => {});
   }
 
-  async function sendSms(order_no, step, to, text) {
-    const filled = smsUrl.replace('{to}', encodeURIComponent(to)).replace('{message}', encodeURIComponent(text));
-    let error = '';
-    try {
-      const url = new URL(filled);
-      const post = (env.SMS_METHOD || 'GET').toUpperCase() === 'POST';
-      const body = post ? url.searchParams.toString() : undefined;
-      if (post) url.search = '';
-      const res = await fetcher(url, { method: post ? 'POST' : 'GET', body, signal: AbortSignal.timeout(15000),
-        headers: post ? { 'Content-Type': 'application/x-www-form-urlencoded' } : undefined });
-      const reply = (await res.text()).slice(0, 300);
-      if (!res.ok) error = `HTTP ${res.status}: ${reply}`;
-      else if (env.SMS_OK && !reply.includes(env.SMS_OK)) error = reply || 'The SMS provider did not accept the message';
-    } catch (failure) {
-      error = failure.name === 'TimeoutError' ? 'The SMS provider did not answer' : failure.message;
-    }
-    // Never log the provider address: it holds the API key.
-    if (error) console.error(`Order ${order_no}: SMS failed (${step}):`, error.replace(smsUrl.split('?')[0], '[SMS_URL]'));
+  async function smsJob(sms, order_no, step, to, message) {
+    const error = await sendSms(sms, to, message);
+    if (error) console.error(`Order ${order_no}: SMS failed (${step}):`, error);
     await record(order_no, 'sms', to, step, error);
   }
 
-  async function sendMail(order_no, step, to, subject, text, html) {
+  async function mailJob(mail, order_no, step, to, subject, text, html) {
     let error = '';
-    try { await mailer.sendMail({ from: env.MAIL_FROM, to, subject, text, html }); } catch (failure) { error = failure.code || failure.message; }
+    try { await mail.sendMail({ to, subject, text, html }); } catch (failure) { error = String(failure.response || failure.code || failure.message); }
     if (error) console.error(`Order ${order_no}: email failed (${step}):`, error);
     await record(order_no, 'email', to, step, error);
   }
@@ -94,7 +71,7 @@ export function createNotifier(env, fetcher = fetch) {
     const rows = items.map((i) => [`${i.name} × ${Number(i.qty)}`, money(i.total)]);
     const extra = [['Delivery', money(order.delivery)], ...(Number(order.discount) ? [['Discount', '-' + money(order.discount)]] : []),
       ...(Number(order.tax) ? [['Tax', money(order.tax)]] : []), ['Total', money(order.total)]];
-    const payment = order.payment === 'bkash' ? `bKash (${order.payment_status})` : 'Cash on delivery';
+    const payment = order.payment === 'bkash' ? `bKash (${order.payment_status})` : order.payment === 'online' ? `Online (${order.payment_status})` : 'Cash on delivery';
     const text = [heading, '', ...rows.map((r) => r.join(': ')), ...extra.map((r) => r.join(': ')), '',
       `Payment: ${payment}`, `Deliver to: ${order.name}, ${order.phone}, ${order.address}`, '', `Track your order: ${track}`, '', shop].join('\n');
     const cell = 'padding:6px 0;border-bottom:1px solid #e5e9ef';
@@ -107,33 +84,23 @@ ${extra.map(([a, b]) => `<tr><td style="padding:4px 0">${escapeHtml(a)}</td><td 
     return { text, html };
   }
 
-  const headings = {
-    new: (no) => `Thank you! We received your order ${no}.`,
-    confirmed: (no) => `Your order ${no} is confirmed and being packed.`,
-    shipped: (no) => `Your order ${no} is on its way.`,
-    delivered: (no) => `Your order ${no} was delivered. Thank you!`,
-    cancelled: (no) => `Your order ${no} was cancelled.`,
-  };
-
   /** Sends the messages for one order step. Never throws: failures are logged and recorded. */
   async function orderStep(order_no, step) {
     try {
       if (!STEPS.includes(step)) return;
-      const info = await details(order_no);
+      const [config, mail, info] = await Promise.all([messagingConfig(env), mailer(env), details(order_no)]);
       if (!info) return;
       const { order, shop, track } = info;
       const jobs = [];
-      if (smsUrl && smsSteps.has(step)) {
-        const to = smsNumber(order.phone);
-        if (to) jobs.push(sendSms(order_no, step, to, smsText(step, { ...order, total: order.total }, shop, track)));
-      }
-      if (mailer && order.account_email) {
+      const to = smsNumber(order.phone);
+      if (config.sms && config.sms.steps.includes(step) && to) jobs.push(smsJob(config.sms, order_no, step, to, smsText(step, order, shop, track)));
+      if (mail && order.account_email) {
         const { text, html } = receipt(info, headings[step](order.order_no));
-        jobs.push(sendMail(order_no, step, order.account_email, `${shop}: ${headings[step](order.order_no).replace(/[.!]$/, '')}`, text, html));
+        jobs.push(mailJob(mail, order_no, step, order.account_email, `${shop}: ${headings[step](order.order_no).replace(/[.!]$/, '')}`, text, html));
       }
-      if (mailer && shopInbox && step === 'new') {
+      if (mail && mail.order_to && step === 'new') {
         const { text, html } = receipt(info, `New order ${order.order_no} from ${order.name} (${order.phone}).`);
-        jobs.push(sendMail(order_no, step, shopInbox, `New order ${order.order_no} — ${money(order.total)}`, text, html));
+        jobs.push(mailJob(mail, order_no, step, mail.order_to, `New order ${order.order_no} — ${money(order.total)}`, text, html));
       }
       await Promise.all(jobs);
     } catch (error) {
@@ -141,5 +108,5 @@ ${extra.map(([a, b]) => `<tr><td style="padding:4px 0">${escapeHtml(a)}</td><td 
     }
   }
 
-  return { orderStep, enabled: { sms: Boolean(smsUrl), email: Boolean(mailer) } };
+  return { orderStep };
 }

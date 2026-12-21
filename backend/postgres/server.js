@@ -12,6 +12,7 @@ import { createAuth } from './auth.js';
 import { pool, query } from './db.js';
 import { storeData, placed } from './store.js';
 import { createNotifier } from './notify.js';
+import { messagingConfig, messagingView, saveMessaging, testMessaging } from './messaging.js';
 import { workspace, publishedContent, publishedList } from './workspace.js';
 import { askQuestion, feedbackAdmin, productFeedback, saveReview } from './feedback.js';
 import { commerceAdmin } from './commerce.js';
@@ -43,6 +44,7 @@ const handle = createHandler(config, storeWithMessages, auth, consoleData, async
   return { url: new URL('/media/' + id, origin).href };
 }, {
   workspace, publishedContent, publishedList, commerceAdmin,
+  messaging: { view: () => messagingView(config), save: (payload) => saveMessaging(payload, config), test: (payload) => testMessaging(payload, config) },
   feedback: { product: productFeedback, review: saveReview, ask: askQuestion, admin: feedbackAdmin },
 });
 
@@ -186,8 +188,10 @@ const server = createServer(async (req, res) => {
 
 server.listen(port, env.HOST || '127.0.0.1', () => {
   console.log(`Computer Plus listening on ${env.HOST || '127.0.0.1'}:${port} for ${origin}`);
-  console.log(`Order messages: email ${notifier.enabled.email ? 'on' : 'off'}, SMS ${notifier.enabled.sms ? 'on' : 'off'}`);
-  if (!auth.emailEnabled) console.log('Store email is off (no SMTP_URL/MAIL_FROM): new customer accounts are ready without email confirmation.');
+  messagingConfig(config).then(({ email, sms, source }) => {
+    console.log(`Email ${email ? 'on' : 'off'}, SMS ${sms ? 'on' : 'off'} (settings from ${source === 'panel' ? 'the admin panel' : 'the env file'})`);
+    if (!email) console.log('Store email is off: new customer accounts are ready without email confirmation.');
+  }).catch((error) => console.error('Could not read email and SMS settings:', error.message));
 });
 
 for (const signal of ['SIGTERM', 'SIGINT']) {
