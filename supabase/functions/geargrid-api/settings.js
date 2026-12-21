@@ -13,7 +13,8 @@ export function cleanSettings(payload) {
   if (!Number.isInteger(limit) || limit < 0 || limit > 100000)
     throw new Error('Low stock threshold must be a whole number from 0 to 100,000');
   const bannerLink = String(payload.banner_link || '').trim();
-  const allowedRoute = /^#\/(?:products(?:\?[^#]*)?|p\/[^/?#]+)$/.test(bannerLink);
+  // A store page: /products?…, /p/<id> or /offers (older settings wrote them as #/…).
+  const allowedRoute = /^#?\/(?:products(?:\?[^#]*)?|p\/[^/?#]+|offers|brands|pc-builder)$/.test(bannerLink);
   const cleaned = {
     shop_name: String(payload.shop_name || '').trim().slice(0, 80),
     low_stock_threshold: limit,
@@ -30,7 +31,7 @@ export function cleanSettings(payload) {
 
 function footerLink(value) {
   const text = String(value || '').trim();
-  if (text.length <= 2000 && /^#\/(?:[a-z0-9_\/-]+)?(?:\?[^#]*)?$/i.test(text)) return text;
+  if (text.length <= 2000 && /^#?\/(?:[a-z0-9_\/-]+)?(?:\?[^#]*)?$/i.test(text) && !text.startsWith('//')) return text;
   return httpsUrl(text);
 }
 

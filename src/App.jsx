@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { HashRouter, Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useShop } from './lib/store';
 import { brandName } from './lib/brand';
 import { Spinner } from './components/ui';
@@ -28,7 +28,7 @@ import './styles-retail.css';
 import './styles-features.css';
 
 export default function App() {
-  return <HashRouter><Shell /></HashRouter>;
+  return <BrowserRouter><Shell /></BrowserRouter>;
 }
 
 function Shell() {

@@ -38,6 +38,7 @@ step "API: reviews, questions, flash deal and pages" node tests/feature-smoke.mj
 step "Browser: shop and every admin page" node tests/browser-check.mjs
 step "Sample products" node tests/demo-data.mjs
 step "Browser: compare, filters, reviews, offers, pages" node tests/browser-features.mjs
+step "Search engines: titles, product data, sitemap" node tests/seo-check.mjs
 # Email arrives through a local test mail server; give a slow delivery one more try.
 step "Browser: email links" bash -c 'node tests/browser-email.mjs || { echo "(trying once more)"; node tests/browser-email.mjs; }'
 step "API: email flows" node tests/email-flow.mjs

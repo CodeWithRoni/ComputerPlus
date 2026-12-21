@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 
 export default defineConfig({
   plugins: [react()],
-  base: './',
+  // Absolute asset paths: pages such as /p/<product> and /content/pages/<slug> load the same files.
+  base: '/',
   build: { rollupOptions: { input: { shop: resolve(__dirname, 'index.html'), admin: resolve(__dirname, 'admin.html') } } }
 });

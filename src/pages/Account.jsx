@@ -123,7 +123,7 @@ export default function Account({ page, shop, settings, session }) {
             </div>
             <Field label="E-Mail" name="email" showRequired type="email" autoComplete="email" maxLength={254} />
             <Field label="Mobile" name="phone" showRequired type="tel" autoComplete="tel" maxLength={24} />
-            <div className="account-consent"><label><input type="checkbox" name="consent" required /> I have read and agree to the</label>{privacyLink ? <a href={privacyLink} target="_blank" rel="noreferrer">Privacy Policy</a> : <a href="#/account/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>}</div>
+            <div className="account-consent"><label><input type="checkbox" name="consent" required /> I have read and agree to the</label>{privacyLink ? <a href={privacyLink} target="_blank" rel="noreferrer">Privacy Policy</a> : <a href="/account/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>}</div>
           </> : (register || reset) ? <>
             <Field label="Password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={72} />
             <Field label="Confirm Password" name="confirm" type="password" autoComplete="new-password" minLength={8} maxLength={72} />

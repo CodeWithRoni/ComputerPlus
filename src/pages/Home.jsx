@@ -6,6 +6,7 @@ import { ProductCard, Empty } from '../components/ui';
 import { RetailIcon, shopDepartments } from '../components/retail';
 import FlashDeal, { activeFlashDeal } from '../components/FlashDeal';
 import heroArt from '../assets/retail-hero.svg';
+import { storePath } from '../lib/routes';
 
 function ProductRow({ id, title, text, link, products, brandName, currency }) {
   return <section className="retail-section" aria-labelledby={id}>
@@ -40,7 +41,8 @@ export default function Home() {
   const departments = shopDepartments(groups, !settings);
   const banner = settings || {};
   const buttonText = banner.banner_button || 'Shop all products';
-  const bannerLink = banner.banner_link || '#/products';
+  const bannerLink = banner.banner_link || '/products';
+  const bannerPath = storePath(bannerLink);
   const buttonContent = <>{buttonText} <span aria-hidden="true">→</span></>;
 
   return (
@@ -52,7 +54,7 @@ export default function Home() {
             <h1 id="home-title">{banner.banner_title || <>Build, upgrade<br className="desktop-break" /> and play<span>.</span></>}</h1>
             <p>{banner.banner_text || 'Laptops, desktop PCs, components, monitors and networking gear — with help choosing the right parts.'}</p>
             <div className="retail-hero-actions">
-              {bannerLink.startsWith('#/') ? <Link className="btn btn-primary" to={bannerLink.slice(1)}>{buttonContent}</Link>
+              {bannerPath ? <Link className="btn btn-primary" to={bannerPath}>{buttonContent}</Link>
                 : <a className="btn btn-primary" href={bannerLink}>{buttonContent}</a>}
               <Link className="btn retail-hero-secondary" to="/pc-builder">Build a PC</Link>
             </div>

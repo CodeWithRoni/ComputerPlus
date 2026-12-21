@@ -69,7 +69,8 @@ export default function PcBuilder({ session }) {
   const footer = footerSettings(settings, shop);
   const url = new URL(window.location.href);
   url.search = '';
-  url.hash = '/pc-builder';
+  url.hash = '';
+  url.pathname = '/pc-builder';
   const exportData = {
     name: footer.company || shop.name,
     contact: [footer.phone && `Phone: ${footer.phone}`, footer.email && `Email: ${footer.email}`].filter(Boolean).join(' · '),

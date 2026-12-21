@@ -37,7 +37,7 @@ await shopper.getByRole('heading', { name: 'Your account is ready' }).waitFor();
 check('register in the browser (no email setup): account ready at once', true);
 await shopper.goto(base + '/#/account/profile');
 await shopper.waitForTimeout(800);
-check('signed in after registering', /#\/account\/profile/.test(shopper.url()), shopper.url());
+check('signed in after registering', /\/account\/profile/.test(shopper.url()), shopper.url());
 
 await shopper.goto(base + '/#/products');
 await shopper.getByText('CPU-A test').first().waitFor();
@@ -56,7 +56,7 @@ await shopper.getByLabel('Coupon code').count().then((n) => check('coupon box re
 const button = await shopper.getByRole('button', { name: /Place order/ }).innerText();
 check('place-order button shows the server total', /BDT 18,970/.test(button), button);
 await shopper.getByRole('button', { name: /Place order/ }).click();
-await shopper.waitForURL(/#\/done\//, { timeout: 15000 });
+await shopper.waitForURL(/\/done\//, { timeout: 15000 });
 const orderNo = shopper.url().split('/done/')[1];
 check('order placed', /^EE-/.test(orderNo), orderNo);
 await shopper.goto(base + '/#/account/profile/orders');

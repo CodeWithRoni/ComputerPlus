@@ -50,7 +50,7 @@ function renew() {
 }
 
 // Email links arrive as ?account=confirmed|recovery#token=...&purpose=...  Read the token before the
-// hash router sees it, and take it out of the address bar at once.
+// router sees it, and take it out of the address bar at once.
 const link = new URLSearchParams(window.location.hash.slice(1));
 const linkToken = link.get('token');
 const linkPurpose = link.get('purpose');
@@ -144,6 +144,7 @@ export function accountRedirect(action) {
   const url = new URL(window.location.href);
   url.hash = '';
   url.search = '';
+  url.pathname = '/';
   url.searchParams.set('account', action);
   return url.href;
 }

@@ -61,7 +61,7 @@ function AdminRecords({ tab, rows, submit, disabled }) {
     {rows.length ? <div className="console-table-wrap"><table className="console-table"><thead><tr><th>Title</th><th>Status</th><th>Updated</th><th>Actions</th></tr></thead>
       <tbody>{rows.map((row) => <tr key={row.id}><td>{row.data.title}</td><td>{row.data.status}</td><td>{fdatetime(row.updated_at)}</td><td>
         <div className="console-row-actions"><button type="button" className="btn" onClick={() => setEditing(row)}>Edit</button>
-          {row.data.slug && row.data.status === 'Published' && <a href={'./#/content/' + tab + '/' + row.data.slug} target="_blank" rel="noreferrer">View page</a>}
+          {row.data.slug && row.data.status === 'Published' && <a href={'/content/' + tab + '/' + row.data.slug} target="_blank" rel="noreferrer">View page</a>}
           {tab === 'campaigns' && <button type="button" className="btn" onClick={() => download('campaign.txt', row.data.notes, 'text/plain')}>Export message</button>}
         </div></td></tr>)}</tbody></table></div> : <p>No records yet.</p>}
   </>;

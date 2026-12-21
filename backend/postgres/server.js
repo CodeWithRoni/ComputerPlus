@@ -15,6 +15,7 @@ import { workspace, publishedContent, publishedList } from './workspace.js';
 import { askQuestion, feedbackAdmin, productFeedback, saveReview } from './feedback.js';
 import { commerceAdmin } from './commerce.js';
 import { consoleData } from './console.js';
+import { robots, sitemap, storePage } from './seo.js';
 
 const env = process.env;
 if (!env.DATABASE_URL || !env.STORE_URL) {
@@ -86,7 +87,7 @@ const pageHeaders = {
 
 async function staticFile(req, res, path) {
   if (!['GET', 'HEAD'].includes(req.method)) return false;
-  const file = path === '/' ? 'index.html' : path === '/admin' ? 'admin.html' : path.slice(1);
+  const file = path === '/admin' ? 'admin.html' : path.slice(1);
   const extension = extname(file);
   if (!Object.hasOwn(staticTypes, extension) || !/^(?:assets\/)?[a-z0-9_.-]+$/i.test(file) || file.includes('..')) return false;
   const url = new URL('../../dist/' + file, import.meta.url);
@@ -122,8 +123,18 @@ const server = createServer(async (req, res) => {
       return res.end('{"ok":true}');
     }
     if (path !== '/api') {
-      if (!await staticFile(req, res, path)) failure(res, 404, 'Not found');
-      return;
+      if (!['GET', 'HEAD'].includes(req.method)) return failure(res, 404, 'Not found');
+      if (path === '/robots.txt' || path === '/sitemap.xml') {
+        const body = path === '/robots.txt' ? robots(origin) : await sitemap(origin);
+        res.writeHead(200, { 'Content-Type': path === '/robots.txt' ? 'text/plain; charset=utf-8' : 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+        return res.end(req.method === 'HEAD' ? undefined : body);
+      }
+      if (await staticFile(req, res, path)) return;
+      // A missing file is a 404; every other address is a store page (the app decides what it shows).
+      if (Object.hasOwn(staticTypes, extname(path)) && !path.startsWith('/p/')) return failure(res, 404, 'Not found');
+      const page = await storePage(path, new URL(req.url, 'http://localhost').search, origin);
+      res.writeHead(page.status, { ...pageHeaders, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end(req.method === 'HEAD' ? undefined : page.html);
     }
     if (req.headers.origin && req.headers.origin !== origin) return failure(res, 403, 'Origin not allowed');
     const options = { method: req.method, headers: req.headers };

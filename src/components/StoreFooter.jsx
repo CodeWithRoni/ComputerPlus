@@ -1,16 +1,24 @@
+import { Link } from 'react-router-dom';
 import { footerSettings, footerSocials } from '../lib/footer';
+import { storePath } from '../lib/routes';
 import { RetailIcon } from './retail';
 import { brandLogo, brandName } from '../lib/brand';
+
+// Store pages open inside the shop; other addresses are ordinary links.
+function FooterLink({ url, children, ...props }) {
+  const path = storePath(url);
+  return path ? <Link to={path} {...props}>{children}</Link> : <a href={url} {...props}>{children}</a>;
+}
 
 export default function StoreFooter({ settings, shop, pages = [], blog = false }) {
   const footer = footerSettings(settings, shop);
   // Published information pages, all brands and the blog are added after the admin's own links.
   const extra = [
-    ...pages.map(({ title, slug }) => ({ label: title, url: `#/content/pages/${slug}` })),
-    { label: 'All brands', url: '#/brands' },
-    ...(blog ? [{ label: 'Blog', url: '#/blog' }] : []),
+    ...pages.map(({ title, slug }) => ({ label: title, url: `/content/pages/${slug}` })),
+    { label: 'All brands', url: '/brands' },
+    ...(blog ? [{ label: 'Blog', url: '/blog' }] : []),
   ];
-  footer.links = [...footer.links, ...extra.filter((link) => !footer.links.some(({ url }) => url === link.url))];
+  footer.links = [...footer.links, ...extra.filter((link) => !footer.links.some(({ url }) => storePath(url) === link.url))];
   const socials = footerSocials.filter(([key]) => footer[key]);
   const apps = [
     [footer.play_label, footer.play_url, 'playstore'],
@@ -28,14 +36,14 @@ export default function StoreFooter({ settings, shop, pages = [], blog = false }
           {footer.phone && <a className="store-footer-card" href={`tel:${footer.phone.replace(/[^\d+]/g, '')}`}>
             <RetailIcon name="phone" size={21} /><span>{footer.support_hours && <small>{footer.support_hours}</small>}<strong className="store-footer-phone">{footer.phone}</strong></span>
           </a>}
-          {footer.locator_url && footer.locator_title && <a className="store-footer-card" href={footer.locator_url}>
+          {footer.locator_url && footer.locator_title && <FooterLink className="store-footer-card" url={footer.locator_url}>
             <RetailIcon name="pin" size={21} /><span>{footer.locator_label && <small>{footer.locator_label}</small>}<strong>{footer.locator_title}</strong></span>
-          </a>}
+          </FooterLink>}
         </section>}
         {footer.links.length > 0 && <section>
           {footer.links_heading && <h2>{footer.links_heading}</h2>}
           <nav className="store-footer-links" aria-label={footer.links_heading || 'Footer navigation'}>
-            {footer.links.map(({ label, url }, index) => <a key={index} href={url}>{label}</a>)}
+            {footer.links.map(({ label, url }, index) => <FooterLink key={index} url={url}>{label}</FooterLink>)}
           </nav>
         </section>}
         {contact && <section className="store-footer-contact">
@@ -61,7 +69,7 @@ export default function StoreFooter({ settings, shop, pages = [], blog = false }
       </div>}
       {(footer.copyright || footer.powered_by) && <div className="store-footer-bottom">
         {footer.copyright && <span>{footer.copyright}</span>}
-        {footer.powered_by && (footer.powered_url ? <a href={footer.powered_url}>{footer.powered_by}</a> : <span>{footer.powered_by}</span>)}
+        {footer.powered_by && (footer.powered_url ? <FooterLink url={footer.powered_url}>{footer.powered_by}</FooterLink> : <span>{footer.powered_by}</span>)}
       </div>}
     </div>
   </footer>;

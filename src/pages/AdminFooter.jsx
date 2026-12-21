@@ -45,7 +45,7 @@ export default function AdminFooter({ settings, shop, busy, save, upload }) {
       <ImageField label="Footer logo" value={draft.logo} busy={busy} upload={upload} onChange={(value) => change('logo', value)} />
     </section>
     <section className="console-panel">
-      <div className="console-panel-heading"><div><h2>Footer navigation</h2><p>Use an HTTPS URL or a store route such as #/products. Use the arrows to change the order.</p></div></div>
+      <div className="console-panel-heading"><div><h2>Footer navigation</h2><p>Use an HTTPS URL or a store page such as /products. Use the arrows to change the order.</p></div></div>
       {field(['links_heading', 'Navigation heading'])}
       <div className="console-footer-links">
         {draft.links.map((link, index) => <div className="console-footer-link" key={index}>

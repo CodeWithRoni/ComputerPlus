@@ -52,7 +52,7 @@ export function StoreSettings({ initial, save, upload, busy, section }) {
         {field('banner_title', 'Headline', { maxLength: 100 })}
         {field('banner_text', 'Description', { maxLength: 250 })}
         {field('banner_button', 'Button label', { maxLength: 40 })}
-        {field('banner_link', 'Button destination', { placeholder: '#/products or https://…' })}
+        {field('banner_link', 'Button destination', { placeholder: '/products or https://…' })}
       </div>
     </section>}
     <div className="console-settings-actions">
