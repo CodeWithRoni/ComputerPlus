@@ -73,7 +73,17 @@ export async function publishedContent({ section, slug }) {
   const [row] = await query(pool, `select data from admin_workspace_records where section = $1
     and data->>'slug' = $2 and data->>'status' = 'Published' order by updated_at desc, id limit 1`, [section, slug]);
   if (!row) throw new Error('Page not found');
-  return { title: row.data.title, body: row.data.notes };
+  return { title: row.data.title, body: row.data.notes, updated_at: row.updated_at };
+}
+
+/** Published pages (for the footer) or articles (for the blog), newest first. */
+export async function publishedList({ section }) {
+  if (!['pages', 'articles'].includes(section)) throw new Error('Unknown content section');
+  const rows = await query(pool, `select data->>'title' as title, data->>'slug' as slug, updated_at,
+    left(data->>'notes', 400) as excerpt from admin_workspace_records
+    where section = $1 and data->>'status' = 'Published' order by ${section === 'pages' ? "data->>'title'" : 'updated_at desc'}, id limit 100`, [section]);
+  return rows.map(({ excerpt, ...row }) => section === 'pages' ? { title: row.title, slug: row.slug }
+    : { ...row, excerpt: excerpt.replace(/^#+\s*/gm, '').replace(/^-\s+/gm, '').replace(/\s+/g, ' ').trim().slice(0, 220) });
 }
 
 export async function workspace(action, p, adminId) {

@@ -14,6 +14,7 @@ import AdminOverview from './AdminOverview';
 import { CommerceReports, InventoryEditor } from './AdminCommerce';
 import { Customers, orderDate } from './AdminInsights';
 import { LiveMonitoring, MediaLibrary, OrderDocuments, OrderPreview, PackingBatch } from './AdminOperations';
+import { AdminFeedback, AdminFlashDeal } from './AdminFeedback';
 import { pcSlots } from '../lib/pcBuilder';
 import { brandIcon, brandLogo, brandName } from '../lib/brand';
 
@@ -491,6 +492,8 @@ export default function Admin() {
     segments: 'Find single-order and repeat customers from recent orders.',
     media: 'Find, upload and reuse storefront images.',
     health: 'Check when this session last synchronized with the store API.',
+    feedback: 'Publish customer reviews and answer product questions.',
+    flashDeal: 'Run a limited-time deal with a countdown on the homepage.',
   };
 
   return <div className="console-shell" data-collapsed={collapsed}>
@@ -548,7 +551,10 @@ export default function Admin() {
           })}
           save={(entry, done) => changeStore('admin.taxonomy.save', entry, 'Catalog entry saved', done)}
           remove={(entry, done) => changeStore('admin.taxonomy.delete', entry, 'Catalog entry deleted', done)} />
-      ) : tab === 'footer' ? (
+      ) : tab === 'feedback' ? <AdminFeedback token={token} request={request} />
+      : tab === 'flashDeal' ? <AdminFlashDeal key={JSON.stringify(store.settings.flash_deal || {})} settings={store.settings} products={products} busy={busy}
+          save={(draft) => changeStore('admin.flash_deal.save', draft, draft.ends_at ? 'Flash deal saved' : 'Flash deal ended')} />
+      : tab === 'footer' ? (
         <AdminFooter settings={store.settings} shop={shop} busy={busy} upload={upload}
           save={(draft) => changeStore('admin.footer.save', draft, 'Footer settings saved')} />
       ) : tab === 'registrationEmail' ? (

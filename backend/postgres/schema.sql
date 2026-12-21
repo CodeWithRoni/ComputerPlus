@@ -212,4 +212,33 @@ create table if not exists order_purchase_costs (
   foreign key (order_no, product_id) references order_items(order_no, product_id)
 );
 
+-- Customer reviews wait for an administrator before they appear on the product page.
+create table if not exists product_reviews (
+  id uuid primary key,
+  product_id varchar(191) not null references products(id) on delete cascade,
+  account_id uuid not null references accounts(id) on delete cascade,
+  rating smallint not null check (rating between 1 and 5),
+  body varchar(2000) not null,
+  status varchar(12) not null default 'pending' check (status in ('pending', 'published', 'hidden')),
+  created_at timestamptz not null default now(),
+  unique (product_id, account_id)
+);
+create index if not exists product_reviews_product on product_reviews (product_id, status, created_at desc);
+create index if not exists product_reviews_status on product_reviews (status, created_at desc);
+
+-- Questions appear on the product page once an administrator answers and publishes them.
+create table if not exists product_questions (
+  id uuid primary key,
+  product_id varchar(191) not null references products(id) on delete cascade,
+  account_id uuid references accounts(id) on delete set null,
+  question varchar(500) not null,
+  answer varchar(2000) not null default '',
+  status varchar(12) not null default 'pending' check (status in ('pending', 'published', 'hidden')),
+  created_at timestamptz not null default now(),
+  answered_at timestamptz
+);
+create index if not exists product_questions_product on product_questions (product_id, status, created_at desc);
+create index if not exists product_questions_status on product_questions (status, created_at desc);
+create index if not exists product_questions_account on product_questions (account_id, status);
+
 commit;

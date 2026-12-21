@@ -37,3 +37,10 @@ export function buildCompatibility(parts) {
 export function isOffer(product) {
   return Number(product.compare_at_price) > Number(product.price);
 }
+
+/** Money saved and the percentage off the regular price, for products on offer. */
+export function saving(product) {
+  if (!isOffer(product)) return null;
+  const amount = Number(product.compare_at_price) - Number(product.price);
+  return { amount, percent: Math.round((amount / Number(product.compare_at_price)) * 100) };
+}

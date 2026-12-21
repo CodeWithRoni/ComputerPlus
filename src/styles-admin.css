@@ -517,3 +517,15 @@ button.business-stat:hover { cursor: pointer; border-color: #70a7bb; background:
 @media print {
   .console-shell:has(.console-order-document) .console-topbar { display: none; }
 }
+/* Reviews & questions */
+.console-feedback-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.console-feedback-list > li { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid #e1e6ef; border-radius: 12px; background: #fff; }
+.console-feedback-head { display: flex; justify-content: space-between; gap: 12px; }
+.console-feedback-head small { display: block; margin-top: 2px; color: #667085; font-size: 12px; }
+.console-feedback-body { margin: 0; white-space: pre-line; line-height: 1.55; }
+.console-rating { color: #f59e0b; font-size: 16px; letter-spacing: 1px; white-space: nowrap; }
+.console-rating span { color: #d0d5dd; }
+.console-count { font-weight: 800; color: #b42318; }
+.feedback-answer-form { display: grid; gap: 8px; }
+.feedback-answer-form textarea { width: 100%; }
+.console-flash-table input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; }

@@ -1,11 +1,14 @@
 // Usage:
 //   node backend/postgres/manage.js migrate        create or update the database tables
 //   node backend/postgres/manage.js create-admin   add an administrator (asks for the details)
+//   node backend/postgres/manage.js seed           add the starting categories, brands, filters and draft pages
+//                                                  (entries that already exist are left alone)
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import { hashPassword } from './auth.js';
-import { pool, query, uniqueViolation } from './db.js';
+import { pool, query, transaction, uniqueViolation } from './db.js';
+import { attributes, brands, groups, pages } from './catalog-seed.js';
 
 // One reader for every question; lines that arrive early (typed ahead or piped) wait in a queue.
 let reader;
@@ -61,10 +64,43 @@ async function createAdmin() {
   console.log(`Administrator "${username}" created. Sign in at ${process.env.STORE_URL || 'your site'}admin.html`);
 }
 
-const commands = { migrate, 'create-admin': createAdmin };
+const slug = (name) => name.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+async function seed() {
+  const added = await transaction(async (db) => {
+    const count = { categories: 0, brands: 0, filters: 0, pages: 0 };
+    const insert = async (key, sql, args) => { count[key] += (await db.query(sql, args)).rowCount; };
+    for (const [name, categories] of groups) {
+      await insert('categories', 'insert into product_groups (id, name) values ($1, $2) on conflict do nothing', [slug(name), name]);
+      const [group] = await query(db, 'select id from product_groups where name = $1', [name]);
+      for (const category of categories)
+        await insert('categories', 'insert into product_categories (id, group_id, name) values ($1, $2, $3) on conflict do nothing',
+          [slug(category), group.id, category]);
+    }
+    for (const name of brands)
+      await insert('brands', 'insert into product_brands (id, name) values ($1, $2) on conflict do nothing', [slug(name), name]);
+    for (const [name, values] of attributes) {
+      await insert('filters', 'insert into attributes (id, name) values ($1, $2) on conflict do nothing', [randomUUID(), name]);
+      const [attribute] = await query(db, 'select id from attributes where lower(name) = lower($1)', [name]);
+      for (const value of values)
+        await insert('filters', 'insert into attribute_values (id, attribute_id, name) values ($1, $2, $3) on conflict do nothing',
+          [randomUUID(), attribute.id, value]);
+    }
+    for (const [title, pageSlug, notes] of pages) {
+      const [existing] = await query(db, "select id from admin_workspace_records where section = 'pages' and data->>'slug' = $1", [pageSlug]);
+      if (!existing) await insert('pages', "insert into admin_workspace_records (id, section, data) values ($1, 'pages', $2)",
+        [randomUUID(), { status: 'Draft', title, slug: pageSlug, notes }]);
+    }
+    return count;
+  });
+  console.log(`Catalog ready: ${added.categories} categories and subcategories, ${added.brands} brands, `
+    + `${added.filters} filters and options, ${added.pages} draft pages added.`);
+}
+
+const commands = { migrate, 'create-admin': createAdmin, seed };
 const command = commands[process.argv[2]];
 if (!command) {
-  console.error('Commands: migrate, create-admin');
+  console.error('Commands: migrate, create-admin, seed');
   process.exit(2);
 }
 command().then(() => {

@@ -81,6 +81,9 @@ sudo -u geargrid bash -c "cd '$APP_DIR' && npm ci --no-audit --no-fund && npm ru
 say "Creating the database tables"
 sudo -u geargrid bash -c "set -a; . '$ENV_FILE'; set +a; cd '$APP_DIR' && node backend/postgres/manage.js migrate"
 
+say "Adding the starting categories, brands, filters and draft pages"
+sudo -u geargrid bash -c "set -a; . '$ENV_FILE'; set +a; cd '$APP_DIR' && node backend/postgres/manage.js seed"
+
 say "Starting the geargrid service"
 install -m 644 "$APP_DIR/deploy/geargrid.service" /etc/systemd/system/geargrid.service
 systemctl daemon-reload

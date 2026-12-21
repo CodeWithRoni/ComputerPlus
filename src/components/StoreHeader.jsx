@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { RetailIcon } from './retail';
 import { brandIcon, brandLogo, brandName } from '../lib/brand';
 import { CartIcon, SearchIcon } from './ui';
+import { useCompare } from '../lib/compare';
 
 function HeaderAction({ icon, title, caption }) {
   return <><RetailIcon name={icon} size={21} /><span><b>{title}</b><small>{caption}</small></span></>;
@@ -23,6 +24,7 @@ function fitDropdown(event) {
 
 export default function StoreHeader({ settings, name, departments, q, setQ, search, menuOpen, setMenuOpen, count, session, logout, signingOut, groups = [], brands = [], products = [] }) {
   const [expanded, setExpanded] = useState({});
+  const comparing = useCompare((s) => s.ids.length);
   const [dismissed, setDismissed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const menuToggle = useRef(null);
@@ -100,7 +102,7 @@ export default function StoreHeader({ settings, name, departments, q, setQ, sear
         <button type="submit" aria-label="Submit product search"><SearchIcon /></button>
       </form>
       <div className="retail-quick-actions">
-        <Link to="/products?offer=1" className="retail-quick-action">
+        <Link to="/offers" className="retail-quick-action">
           <HeaderAction icon="gift" title="Offers" caption="Latest offers" />
         </Link>
         <Link to="/track" className="retail-quick-action">
@@ -117,6 +119,9 @@ export default function StoreHeader({ settings, name, departments, q, setQ, sear
         </Link>}
       </div>
       <Link to="/pc-builder" className="retail-builder-link">PC Builder</Link>
+      <Link to="/compare" className="icon-btn retail-top-compare" aria-label={`Compare, ${comparing} product${comparing === 1 ? '' : 's'}`}>
+        <RetailIcon name="compare" size={21} /><span className="cart-count" data-empty={comparing === 0} aria-hidden="true">{comparing}</span>
+      </Link>
       <Link to="/cart" className="icon-btn retail-top-cart" aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}>
         <CartIcon /><span className="cart-count" data-empty={count === 0} aria-hidden="true">{count > 99 ? '99+' : count}</span>
       </Link>
@@ -158,7 +163,7 @@ export default function StoreHeader({ settings, name, departments, q, setQ, sear
 
 
 const mobileShortcuts = [
-  { to: '/products?offer=1', label: 'Offers', icon: 'gift' },
+  { to: '/offers', label: 'Offers', icon: 'gift' },
   { to: '/track', label: 'Track Order', icon: 'box' },
   { to: '/pc-builder', label: 'PC Builder', icon: 'desktop' },
   { to: '/wishlist', label: 'Wishlist', icon: 'heart' },

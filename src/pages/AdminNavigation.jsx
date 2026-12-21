@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 
 const sections = [
   ['dashboard', 'Dashboard', [['overview', 'Overview'], ['monitoring', 'Live Activity']]],
-  ['catalog', 'Catalog', [['products', 'Products & Inventory'], ['taxonomy', 'Categories']]],
+  ['catalog', 'Catalog', [['products', 'Products & Inventory'], ['taxonomy', 'Categories'], ['feedback', 'Reviews & Questions']]],
   ['orders', 'Orders', [['orders', 'All Orders'], ['documents', 'Invoices & Packing Slips'], ['returns', 'Returns & Exchanges']]],
   ['crm', 'Customers', [['customers', 'Directory'], ['segments', 'Segments'], ['tickets', 'Support Tickets']]],
-  ['marketing', 'Marketing', [['coupons', 'Coupons'], ['banners', 'Storefront Banners'], ['campaigns', 'Email & SMS Campaigns']]],
+  ['marketing', 'Marketing', [['coupons', 'Coupons'], ['flashDeal', 'Flash Deal'], ['banners', 'Storefront Banners'], ['campaigns', 'Email & SMS Campaigns']]],
   ['content', 'Content', [['pages', 'Pages'], ['articles', 'Articles'], ['media', 'Media Library'], ['footer', 'Footer Settings']]],
   ['financials', 'Finance', [['reports', 'Sales Reports'], ['taxShipping', 'Tax & Shipping Report'], ['ledger', 'Payment Ledger'], ['payouts', 'Payouts']]],
   ['settings', 'Settings', [['settings', 'General Settings'], ['registrationEmail', 'Signup Email'], ['gateways', 'Payment Gateways'], ['shipping', 'Delivery Zones'], ['taxRules', 'Tax Rules'], ['notifications', 'Notifications']]],

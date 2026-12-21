@@ -11,7 +11,8 @@ import { readMedia } from '../../supabase/functions/geargrid-api/media.js';
 import { createAuth } from './auth.js';
 import { pool, query } from './db.js';
 import { storeData } from './store.js';
-import { workspace, publishedContent } from './workspace.js';
+import { workspace, publishedContent, publishedList } from './workspace.js';
+import { askQuestion, feedbackAdmin, productFeedback, saveReview } from './feedback.js';
 import { commerceAdmin } from './commerce.js';
 import { consoleData } from './console.js';
 
@@ -31,7 +32,10 @@ const handle = createHandler(config, storeData, auth, consoleData, async (file) 
   const id = randomUUID();
   await query(pool, 'insert into media (id, content_type, content) values ($1, $2, $3)', [id, type, Buffer.from(bytes)]);
   return { url: new URL('/media/' + id, origin).href };
-}, { workspace, publishedContent, commerceAdmin });
+}, {
+  workspace, publishedContent, publishedList, commerceAdmin,
+  feedback: { product: productFeedback, review: saveReview, ask: askQuestion, admin: feedbackAdmin },
+});
 
 // Sign-in, registration and email-link attempts: 30 per address per 15 minutes.
 const attempts = new Map();
@@ -144,6 +148,9 @@ const server = createServer(async (req, res) => {
         catch { return failure(res, 400, 'Invalid request'); }
         if (['admin.sign_in', 'customer.sign_in', 'customer.register', 'customer.forgot', 'customer.callback', 'customer.update'].includes(action)
           && rateLimited(clientAddress(req))) return failure(res, 429, 'Too many attempts. Try again shortly.');
+        // Reviews and questions have their own allowance, so they never lock anyone out of signing in.
+        if (['customer.review.save', 'customer.question.ask'].includes(action) && rateLimited('feedback:' + clientAddress(req)))
+          return failure(res, 429, 'Too many submissions. Try again shortly.');
       }
     }
     const response = await handle(new Request('http://localhost/api', options));

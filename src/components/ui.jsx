@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { isOffer } from '../lib/pcBuilder';
+import { isOffer, saving } from '../lib/pcBuilder';
+import { useCompare } from '../lib/compare';
 import { Link } from 'react-router-dom';
 import { imageUrl } from '../lib/api';
 import { useShop } from '../lib/store';
@@ -32,24 +33,49 @@ export function StockBadge({ p }) {
   return <span className="badge badge-ok">In stock</span>;
 }
 
+/** Five stars filled to the rating, rounded to the nearest half. */
+export function Stars({ rating, size = 14 }) {
+  const value = Math.round(Number(rating || 0) * 2) / 2;
+  return <span className="stars" style={{ '--star-size': `${size}px`, '--star-fill': `${(value / 5) * 100}%` }} role="img" aria-label={`${value} out of 5 stars`} />;
+}
+
+export function RatingLine({ p }) {
+  if (!p.reviews) return null;
+  return <span className="pcard-rating"><Stars rating={p.rating} /> <small>{Number(p.rating).toFixed(1)} ({p.reviews})</small></span>;
+}
+
+export function CompareButton({ p, className = '' }) {
+  const on = useCompare((s) => s.ids.includes(p.id));
+  const toggle = useCompare((s) => s.toggle);
+  const toast = useShop((s) => s.toast);
+  return <button type="button" className={`compare-toggle ${className}`} aria-pressed={on} onClick={() => {
+    const problem = toggle(p.id);
+    if (problem) toast(problem, 'err');
+  }}><span aria-hidden="true">{on ? '✓' : '+'}</span> {on ? 'Added to compare' : 'Compare'}<span className="sr-only">: {p.name}</span></button>;
+}
+
 export function ProductCard({ p, brand, currency }) {
   const add = useShop((s) => s.add);
   const liked=useFavorites(s=>s.ids.includes(p.id));
   const toggle=useFavorites(s=>s.toggle);
+  const off = saving(p);
   return (
     <article className="pcard">
+      {off && <span className="pcard-save">Save {money(off.amount, currency)} <b>-{off.percent}%</b></span>}
       <button type="button" className={`favorite-btn ${liked?'liked':''}`} onClick={()=>toggle(p.id)} aria-label={liked?'Remove from wishlist':'Add to wishlist'} aria-pressed={liked}>{liked?'♥':'♡'}</button>
       <Link to={`/p/${p.id}`} aria-label={p.name}>
         <Photo product={p} width={400} />
         <div className="pcard-body">
           {brand && <span className="pcard-brand">{brand}</span>}
           <span className="pcard-name">{p.name}</span>
+          <RatingLine p={p} />
           <span className="price">{money(p.price, currency)} {isOffer(p) && <s className="retail-previous-price">{money(p.compare_at_price, currency)}</s>}{p.decimal ? <small className="muted"> / {p.unit}</small> : null}</span>
         </div>
       </Link>
       <div className="pcard-foot">
         <StockBadge p={p} />
         <button type="button" className="btn btn-primary" disabled={!p.in_stock} onClick={() => add(p, 1)} aria-label={`Add ${p.name} to cart`}>Add to cart</button>
+        <CompareButton p={p} />
       </div>
     </article>
   );

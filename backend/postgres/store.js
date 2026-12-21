@@ -1,4 +1,5 @@
 import { pool, query, transaction } from './db.js';
+import { ratingSummary } from './feedback.js';
 
 const orderFields = 'order_no, status, created_at, delivery, total, payment, payment_status';
 const receiptFields = 'order_no, total, delivery, payment';
@@ -96,11 +97,17 @@ async function updateStatus({ order_no, status, actor }) {
 }
 
 async function withAttributes(db, activeOnly) {
-  const products = await query(db, `select * from products ${activeOnly ? 'where active' : ''} order by created_at desc, id`);
-  const mappings = await query(db, 'select product_id, value_id from product_attribute_values order by value_id');
+  const [products, mappings, ratings] = await Promise.all([
+    query(db, `select * from products ${activeOnly ? 'where active' : ''} order by created_at desc, id`),
+    query(db, 'select product_id, value_id from product_attribute_values order by value_id'),
+    ratingSummary(db),
+  ]);
   const values = new Map();
   for (const { product_id, value_id } of mappings) values.set(product_id, [...(values.get(product_id) || []), value_id]);
-  return products.map((product) => ({ ...product, attribute_value_ids: values.get(product.id) || [] }));
+  return products.map((product) => ({
+    ...product, attribute_value_ids: values.get(product.id) || [],
+    ...(ratings.get(product.id) || { rating: null, reviews: 0 }),
+  }));
 }
 
 export async function storeData(action, payload, customerId) {

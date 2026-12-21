@@ -37,9 +37,10 @@ Email-টা শুধু Let's Encrypt-এর certificate-এর নোটি�
 2. `geargrid` নামে একটা আলাদা system user বানায়। App root হিসেবে চলে না।
 3. Database আর একটা random password বানিয়ে `/etc/geargrid/geargrid.env`-এ রাখে
 4. Code `/opt/geargrid/app`-এ এনে build করে, আর database-এর table তৈরি করে
-5. `geargrid` systemd service চালু করে (reboot হলেও নিজে থেকে চালু হবে)
-6. nginx সাজায়, firewall-এ শুধু SSH, HTTP আর HTTPS খোলা রাখে, তারপর HTTPS certificate নেয়
-7. প্রতিদিন রাত ৩:৩০-এ database backup চালু করে (১৪ দিনের রাখা থাকে)
+5. শুরুর catalog যোগ করে: ১৪টা category, ১০০-র বেশি subcategory, ৮৫টা brand আর laptop, monitor, component-এর filter (RAM, processor, screen size ইত্যাদি)। সাথে ৭টা তথ্যের পেজ (warranty, refund, privacy ইত্যাদি) draft হিসেবে আসে। Admin → Content → Pages থেকে নিজের তথ্য বসিয়ে publish করবেন। দরকার না হলে admin থেকে মুছে দিতে পারবেন। `update.sh` এই ধাপ চালায় না, তাই update করলে মুছে ফেলা জিনিস ফিরে আসে না। শুধু setup script আবার চালালে সেগুলো আবার যোগ হবে।
+6. `geargrid` systemd service চালু করে (reboot হলেও নিজে থেকে চালু হবে)
+7. nginx সাজায়, firewall-এ শুধু SSH, HTTP আর HTTPS খোলা রাখে, তারপর HTTPS certificate নেয়
+8. প্রতিদিন রাত ৩:৩০-এ database backup চালু করে (১৪ দিনের রাখা থাকে)
 
 Script আবার চালালেও কোনো ক্ষতি নেই। আগের database, password আর setting যেমন আছে তেমনই থাকবে।
 
