@@ -151,25 +151,11 @@ say "Scheduling a daily database backup at 03:30 (kept for 14 days)"
 echo '30 3 * * * root /usr/local/sbin/computerplus-backup' > /etc/cron.d/computerplus-backup
 
 say "Registering Computer Plus for the whole-server backup"
-# Karvio's nightly Google Drive backup (karvio-nightly) includes every app registered here, and
-# karvio-restore-server installs it again on a new VPS with its data. Harmless on a server without Karvio.
-install -d -m 755 /etc/server-apps.d
-SETUP_ARGS="$DOMAIN"
-[ "$WEB" = nginx ] && SETUP_ARGS="$DOMAIN $CERT_EMAIL"
-WWW=""
-[[ "$DOMAIN" != www.* ]] && WWW="www.$DOMAIN"
-cat > /etc/server-apps.d/computerplus.app.new <<APP
-APP_NAME=computerplus
-APP_REPO=CodeWithRoni/ComputerPlus
-APP_DOMAINS="$DOMAIN $WWW"
-APP_SETUP_URL=https://raw.githubusercontent.com/CodeWithRoni/ComputerPlus/$BRANCH/deploy/setup-ubuntu.sh
-APP_SETUP_ARGS="$SETUP_ARGS"
-APP_DATABASES="computerplus"
-APP_FILES="/etc/computerplus/computerplus.env /etc/caddy/sites/computerplus.caddy /home/computerplus-deploy/.ssh/authorized_keys"
-APP_RESTORE=/opt/computerplus/current/deploy/restore-from-backup.sh
-APP
-chmod 644 /etc/server-apps.d/computerplus.app.new
-mv /etc/server-apps.d/computerplus.app.new /etc/server-apps.d/computerplus.app
+if [ "$WEB" = nginx ]; then
+  bash "$SRC/deploy/register-app.sh" "$DOMAIN" "$DOMAIN" "$CERT_EMAIL"
+else
+  bash "$SRC/deploy/register-app.sh" "$DOMAIN"
+fi
 
 cat <<EOF
 

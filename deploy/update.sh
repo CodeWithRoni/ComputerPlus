@@ -76,6 +76,12 @@ if ! healthy; then
   exit 1
 fi
 
+# Registered for Karvio's whole-server Google Drive backup (installs written before this existed get it here).
+if [ ! -f /etc/server-apps.d/computerplus.app ]; then
+  DOMAIN="$(sed -n 's#^STORE_URL=https\?://\([^/]*\)/.*#\1#p' "$ENV_FILE")"
+  [ -n "$DOMAIN" ] && bash "$R/deploy/register-app.sh" "$DOMAIN" && echo "==> Registered for the whole-server backup"
+fi
+
 # Keep the last five versions for computerplus-rollback.
 find "$HOME_DIR/releases" -mindepth 1 -maxdepth 1 -type d | sort | head -n -5 | xargs -r rm -rf
 echo "==> Computer Plus $REL is live"
