@@ -1,69 +1,119 @@
-# Computer Plus নিজের VPS-এ চালানো (Ubuntu + PostgreSQL)
+# Computer Plus VPS-এ চালানো (Ubuntu + PostgreSQL)
 
 (Code-এর ভেতরের নাম `geargrid`: সার্ভারের service, database, user আর folder-এর নাম `geargrid`ই থাকবে। Customer শুধু **Computer Plus** দেখবে।)
 
-এই নির্দেশিকা মেনে Computer Plus আপনার নিজের সার্ভারে চলবে: storefront, admin panel, API আর database সব এক জায়গায়। Supabase বা GitHub Pages লাগবে না।
+Computer Plus দুই রকম সার্ভারে চলে, setup script নিজেই বুঝে নেয় কোনটা:
+
+- **Karvio-র VPS-এ, Karvio-র পাশে।** সেখানে Caddy আগে থেকেই 80/443 port-এ চলে। Computer Plus শুধু নিজের Caddy site ফাইল যোগ করে। Karvio-র nginx, firewall, certificate কিছুই বদলায় না।
+- **আলাদা নতুন VPS-এ।** Script নিজেই nginx বসায়, certbot দিয়ে HTTPS নেয় আর firewall চালু করে।
 
 ```
-ব্রাউজার ──HTTPS──▶ nginx (80/443) ──▶ Computer Plus Node server (127.0.0.1:3001) ──▶ PostgreSQL (localhost)
-                                         ├─ /            storefront
-                                         ├─ /admin.html  admin panel
-                                         ├─ /api         API
-                                         └─ /media/...   upload করা ছবি (database-এ রাখা)
+ব্রাউজার ──HTTPS──▶ Caddy বা nginx (80/443) ──▶ Computer Plus (127.0.0.1:3001) ──▶ PostgreSQL (localhost)
+                     Karvio-র shop-গুলো ──▶ Karvio (127.0.0.1:8787)
 ```
+
+Karvio-র মতোই update হয়:
+
+```
+GitHub-এ push ──▶ "Test Computer Plus" (সব test) ──▶ Actions → "Deploy to VPS" বোতাম ──▶ VPS
+```
+
+শুধু যে commit সব test পাস করেছে সেটাই VPS-এ যেতে পারে। VPS নতুন version আলাদা folder-এ build করে, database-এর backup নেয়, তারপর switch করে। নতুন version চালু না হলে নিজেই আগেরটায় ফিরে যায়।
 
 ## যা লাগবে
 
-- Ubuntu 22.04 বা 24.04 VPS, কমপক্ষে ১ GB RAM (২ GB হলে ভালো), root বা `sudo` access
-- Domain: `computerplus.com.bd`
-- Domain-এর DNS-এ দুটো **A record**, দুটোই VPS-এর IP-তে point করবে:
+- Ubuntu 22.04 বা 24.04 VPS, root বা `sudo` access
+- **RAM:** Computer Plus নিজে প্রায় ১৫০ MB নেয় (সর্বোচ্চ ৪৫০ MB পর্যন্ত সীমা দেওয়া), update-এর সময় build-এ আরও কিছু লাগে। Karvio-র VPS-এ রাখলে আগে `free -h` দেখে নিন। Karvio-র গাইড একাধিক app-এর জন্য ৪ GB RAM বলে। ২ GB হলে চলবে, তবে swap থাকতে হবে (Karvio-র setup ২ GB swap দেয়)।
+- Domain: `computerplus.com.bd`। DNS-এ দুটো **A record**, দুটোই VPS-এর IP-তে:
   - `@` (মানে `computerplus.com.bd`)
   - `www` (মানে `www.computerplus.com.bd`)
 
-  HTTPS চালু করার আগে এগুলো কাজ করতে হবে। `ping computerplus.com.bd` দিলে VPS-এর IP আসলে বুঝবেন ঠিক আছে। DNS ছড়াতে কয়েক মিনিট থেকে কয়েক ঘণ্টা লাগতে পারে।
+  `ping computerplus.com.bd` দিলে VPS-এর IP আসলে বুঝবেন ঠিক আছে। DNS ছড়াতে কয়েক মিনিট থেকে কয়েক ঘণ্টা লাগতে পারে।
+
+## ০. শুধু Karvio-র VPS-এর জন্য: আগে Karvio update
+
+Karvio প্রতিটা update-এ `/etc/caddy/Caddyfile` নতুন করে লেখে, তাই অন্য site সেখানে হাতে বসালে মুছে যায়। Karvio-র নতুন version `/etc/caddy/sites/*.caddy` থেকে বাড়তি site পড়ে (Karvio-র pull request "Caddy: load extra sites from /etc/caddy/sites/")। তাই:
+
+1. Karvio-র ওই pull request merge করুন।
+2. Karvio repo → Actions → **Deploy to VPS** → Run workflow।
+3. VPS-এ দেখে নিন: `grep sites /etc/caddy/Caddyfile` একটা `import` লাইন দেখাবে।
+
+এই লাইন না থাকলে Computer Plus-এর setup script কিছু না বদলে থেমে যাবে।
 
 ## ১. সার্ভারে Computer Plus বসানো
 
-VPS-এ SSH দিয়ে ঢুকে এই দুই লাইন চালান। শেষের email-টা নিজের দিয়ে বদলে নেবেন:
+VPS-এ SSH দিয়ে ঢুকে চালান (email-টা নিজের দিয়ে বদলাবেন। Karvio-র VPS-এ email লাগে না, Caddy নিজেই certificate নেয়):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/CodeWithRoni/ComputerPlus/main/deploy/setup-ubuntu.sh -o setup-ubuntu.sh
 sudo bash setup-ubuntu.sh computerplus.com.bd you@example.com
 ```
 
-Email-টা শুধু Let's Encrypt-এর certificate-এর নোটিশের জন্য। Script নিজে থেকে এগুলো করে:
+Script যা করে:
 
-1. Node.js 22, PostgreSQL, nginx, certbot আর firewall (ufw) install করে
-2. `geargrid` নামে একটা আলাদা system user বানায়। App root হিসেবে চলে না।
-3. Database আর একটা random password বানিয়ে `/etc/geargrid/geargrid.env`-এ রাখে
-4. Code `/opt/geargrid/app`-এ এনে build করে, আর database-এর table তৈরি করে
-5. শুরুর catalog যোগ করে: ১৪টা category, ১০০-র বেশি subcategory, ৮৫টা brand আর laptop, monitor, component-এর filter (RAM, processor, screen size ইত্যাদি)। সাথে ৭টা তথ্যের পেজ (warranty, refund, privacy ইত্যাদি) draft হিসেবে আসে। Admin → Content → Pages থেকে নিজের তথ্য বসিয়ে publish করবেন। দরকার না হলে admin থেকে মুছে দিতে পারবেন। `update.sh` এই ধাপ চালায় না, তাই update করলে মুছে ফেলা জিনিস ফিরে আসে না। শুধু setup script আবার চালালে সেগুলো আবার যোগ হবে।
-6. `geargrid` systemd service চালু করে (reboot হলেও নিজে থেকে চালু হবে)
-7. nginx সাজায়, firewall-এ শুধু SSH, HTTP আর HTTPS খোলা রাখে, তারপর HTTPS certificate নেয়
-8. প্রতিদিন রাত ৩:৩০-এ database backup চালু করে (১৪ দিনের রাখা থাকে)
+1. দরকার হলে Node.js 22 আর PostgreSQL install করে (আগে থেকে থাকলে হাত দেয় না)
+2. `geargrid` নামে আলাদা system user বানায়। App root হিসেবে চলে না।
+3. আলাদা database `geargrid` আর random password বানিয়ে `/etc/geargrid/geargrid.env`-এ রাখে। Karvio-র database ছোঁয় না।
+4. Code `/opt/geargrid/src`-এ আনে, `/opt/geargrid/releases/…`-এ build করে, table বানায় আর `geargrid` service চালু করে
+5. শুরুর catalog যোগ করে: ১৪টা category, ১০৪টা subcategory, ৮৫টা brand, ২৩টা filter, আর ৭টা তথ্যের পেজ draft হিসেবে (warranty, refund ইত্যাদি)। এগুলো Admin → Content → Pages থেকে নিজের তথ্য বসিয়ে publish করবেন।
+6. Karvio-র VPS-এ `/etc/caddy/sites/computerplus.caddy` লিখে Caddy reload করে। Caddy নিজেই HTTPS certificate নেয়।
+   আলাদা VPS-এ nginx, firewall আর certbot দিয়ে HTTPS সাজায়।
+7. প্রতিদিন রাত ৩:৩০-এ database backup চালু করে (১৪ দিন রাখা থাকে)
 
-Script আবার চালালেও কোনো ক্ষতি নেই। আগের database, password আর setting যেমন আছে তেমনই থাকবে।
+Script আবার চালালেও ক্ষতি নেই। আগের database, password আর setting থাকে।
 
-## ২. প্রথম admin account বানানো
+## ২. প্রথম admin account
 
 ```bash
-sudo -u geargrid bash -c "set -a; . /etc/geargrid/geargrid.env; set +a; cd /opt/geargrid/app && node backend/postgres/manage.js create-admin"
+sudo geargrid-manage create-admin
 ```
 
-Username, email আর password চাইবে। Password টাইপ করার সময় স্ক্রিনে দেখাবে না। তারপর `https://computerplus.com.bd/admin.html`-এ login করুন। পরের admin বা staff account বানাবেন admin panel-এর **Settings → Administrators** থেকে, আর role (Viewer, Orders, Inventory, Finance) সেখান থেকেই ঠিক করবেন।
+Username, email আর password চাইবে (password স্ক্রিনে দেখাবে না)। তারপর `https://computerplus.com.bd/admin.html`-এ login করুন। পরের admin বা staff account বানাবেন **Settings → Administrators** থেকে।
 
-## ৩. দোকান সাজানো (admin panel থেকে)
+## ৩. GitHub থেকে deploy চালু করা (একবারই)
 
-- **Settings**: দোকানের নাম, লোগো, notice, low-stock সীমা
-- **Shipping** আর **bKash**: delivery charge, bKash নম্বর
-- **Catalog**: Category, Subcategory, Brand (Excel থেকে import করা যায়), Attribute, তারপর Product
-- **Marketing → Coupons**: coupon code আর কত শতাংশ ছাড়। Status **Active** হলে checkout-এ কাজ করবে।
-- **Finance → Tax Rules**: VAT লাগলে একটা rule Active করুন। Checkout-এ customer আগে থেকেই VAT দেখতে পাবে।
-- **Footer**, **Signup Email**: footer-এর link আর customer-এর confirmation email-এর চেহারা
+VPS-এ:
 
-## ৪. Email (ঐচ্ছিক, তবে ভালো)
+```bash
+sudo bash /opt/geargrid/src/deploy/enable-github-deploy.sh <VPS-এর IP>
+```
 
-Email সেট না করলে নতুন customer account সাথে সাথেই চালু হয়ে যায়, কিন্তু "Forgotten Password" কাজ করে না। Email চালু করতে `/etc/geargrid/geargrid.env`-এ এই দুই লাইন যোগ করুন:
+এটা `geargrid-deploy` নামে একটা user বানায়। এই user শুধু `geargrid-update <commit>` চালাতে পারে, আর কিছু না। Script শেষে তিনটা মান দেখাবে। সেগুলো GitHub-এ **ComputerPlus** repo → Settings → Secrets and variables → Actions → New repository secret-এ যোগ করুন:
+
+- `VPS_HOST`
+- `VPS_KNOWN_HOSTS`
+- `VPS_SSH_KEY`
+
+নামগুলো Karvio-র secret-এর মতোই, কিন্তু মান আলাদা (আলাদা key)। Karvio-র deploy key-তে কোনো প্রভাব পড়ে না।
+
+GitHub-এ repo → Settings → Environments-এ `vps` নামের environment-এ চাইলে "Required reviewers" দিতে পারেন। তাহলে deploy চালানোর আগে আপনার অনুমতি চাইবে।
+
+## ৪. প্রতিবার update
+
+1. Code GitHub-এর `main`-এ push করুন (বা pull request merge করুন)।
+2. **Test Computer Plus** নিজে চলবে: build, script check, তারপর আসল PostgreSQL আর browser-এ ১৩০টার বেশি test। Actions tab-এ সবুজ টিক দেখবেন।
+3. Actions → **Deploy to VPS** → Run workflow। Commit খালি রাখলে সবশেষ পাস করা commit যাবে। কোনো commit test পাস না করলে deploy হবেই না।
+
+VPS-এ যা হয়: নতুন version আলাদা folder-এ build → database backup (`/var/backups/geargrid/geargrid-pre-update-….dump`) → table update → switch → চালু হলো কিনা দেখে। Build ভাঙলে পুরোনো version-ই চলতে থাকে। নতুন version চালু না হলে নিজেই আগের version-এ ফিরে যায়।
+
+## ৫. প্রতিদিনের কাজ
+
+| কাজ | Command |
+| --- | --- |
+| VPS থেকেই update (GitHub ছাড়া) | `sudo geargrid-update` (main) বা `sudo geargrid-update <commit>` |
+| আগের version-এ ফেরা | `sudo geargrid-rollback` |
+| কোন কোন version আছে | `ls /opt/geargrid/releases` (শেষ ৫টা রাখা থাকে) |
+| Log দেখা | `journalctl -u geargrid -f` |
+| Restart | `sudo systemctl restart geargrid` |
+| এখনই backup | `sudo geargrid-backup` |
+| Backup-গুলো কোথায় | `/var/backups/geargrid/` |
+| একটা backup ফিরিয়ে আনা | `sudo systemctl stop geargrid && sudo -u postgres pg_restore --clean --if-exists -d geargrid /var/backups/geargrid/FILE.dump && sudo systemctl start geargrid` |
+
+Karvio-র whole-server backup শুধু Karvio-কে ধরে। Computer Plus-এর backup ফাইলগুলো মাঝে মাঝে VPS-এর বাইরে (নিজের কম্পিউটার বা cloud) কপি করে রাখবেন।
+
+## ৬. Email (ঐচ্ছিক, তবে ভালো)
+
+Email সেট না করলে নতুন customer account সাথে সাথে চালু হয়, কিন্তু "Forgotten Password" কাজ করে না। চালু করতে:
 
 ```bash
 sudo nano /etc/geargrid/geargrid.env
@@ -73,25 +123,20 @@ SMTP_URL=smtps://USERNAME:PASSWORD@smtp.example.com:465
 MAIL_FROM="Computer Plus <no-reply@computerplus.com.bd>"
 ```
 
-Username-এ `@` থাকলে সেটা `%40` লিখবেন। যেকোনো SMTP চলবে: আপনার hosting-এর mail, Gmail-এর App Password, Brevo, Mailgun ইত্যাদি। তারপর `sudo systemctl restart geargrid`। Email চালু হলে নতুন customer-কে email-এর link খুলে account confirm করতে হবে, আর password reset ও email বদলানোও email দিয়ে হবে।
+Username-এ `@` থাকলে `%40` লিখবেন। তারপর `sudo systemctl restart geargrid`।
 
-## ৫. প্রতিদিনের কাজ
+## ৭. দোকান সাজানো (admin panel)
 
-| কাজ | Command |
-| --- | --- |
-| নতুন code-এ update করা (আগে নিজে backup নেয়) | `sudo bash /opt/geargrid/app/deploy/update.sh` |
-| Log দেখা | `journalctl -u geargrid -f` |
-| Restart | `sudo systemctl restart geargrid` |
-| এখনই backup নেওয়া | `sudo /usr/local/sbin/geargrid-backup` |
-| Backup-গুলো কোথায় | `/var/backups/geargrid/` |
-| একটা backup ফিরিয়ে আনা | `sudo systemctl stop geargrid && sudo -u postgres pg_restore --clean --if-exists -d geargrid /var/backups/geargrid/FILE.dump && sudo systemctl start geargrid` |
+- **Settings**: দোকানের নাম, লোগো, low-stock সীমা। **Delivery Zones**, **Payment Gateways**: delivery charge, bKash
+- **Catalog**: Category, Brand, Attribute (filter), তারপর Product। Product-এ RAM, processor-এর মতো filter বেছে দিলে সেগুলো filter আর compare-এ দেখাবে।
+- **Catalog → Reviews & Questions**: নতুন review publish করা, প্রশ্নের উত্তর দেওয়া
+- **Marketing**: Coupons, Flash Deal (countdown সহ), Storefront Banners
+- **Content**: Pages (footer-এ আসে), Articles (Blog)
+- **Settings → Tax Rules**: VAT লাগলে একটা rule Active করুন
 
-Backup ফাইলগুলো মাঝে মাঝে VPS-এর বাইরে (নিজের কম্পিউটার বা cloud storage) কপি করে রাখবেন। VPS নষ্ট হলে সার্ভারের ভেতরের backup-ও হারিয়ে যাবে।
+## খেয়াল রাখবেন
 
-## কিছু জিনিস খেয়াল রাখবেন
-
-- মূল ঠিকানা `https://computerplus.com.bd`। কেউ `www.computerplus.com.bd` লিখলে server নিজেই মূল ঠিকানায় পাঠিয়ে দেয়। Setup-এর সময় `www`-এর DNS তৈরি না থাকলে পরে যোগ করে `sudo certbot --nginx -d computerplus.com.bd -d www.computerplus.com.bd` চালান।
-- Domain বদলালে `/etc/geargrid/geargrid.env`-এ `STORE_URL` বদলে service restart করুন।
-- Android app `https://computerplus.com.bd/` খোলে। Site চালু হওয়ার পরে app-এর নতুন build বানালেই হবে।
-- GitHub Pages-এর workflow এখন শুধু হাতে চালালে চলে, কারণ Pages-এ `/api` নেই।
-- একটা order cancel করলে তার product-গুলো stock-এ ফেরত যায়। আবার অন্য status দিলে stock আবার কমে যায়।
+- মূল ঠিকানা `https://computerplus.com.bd`। `www.` দিয়ে এলে মূল ঠিকানায় পাঠায়।
+- Domain বদলালে `/etc/geargrid/geargrid.env`-এ `STORE_URL` আর `/etc/caddy/sites/computerplus.caddy` (বা nginx-এর ফাইল) বদলে reload/restart করুন।
+- Computer Plus port 3001 ব্যবহার করে, Karvio 8787। দুটো আলাদা database, আলাদা user, আলাদা service।
+- Android app `https://computerplus.com.bd/` খোলে। Site চালু হলে app-এর নতুন build বানাবেন।

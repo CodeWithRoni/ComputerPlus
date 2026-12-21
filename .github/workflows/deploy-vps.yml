@@ -1,0 +1,66 @@
+name: Deploy to VPS
+# Sends a tested version of Computer Plus to the VPS. Nothing reaches the VPS on its own:
+# GitHub → Actions → "Deploy to VPS" → Run workflow. Leave "commit" empty for the newest main that passed
+# "Test Computer Plus", or give a commit that passed it.
+# The VPS backs up the database, builds the new version beside the running one and switches over; if the new
+# version does not start it goes straight back (deploy/update.sh). Undo later there with: sudo geargrid-rollback
+# One-time setup on the VPS: sudo bash /opt/geargrid/src/deploy/enable-github-deploy.sh <VPS IP>, then add the
+# three secrets it prints to this repository: VPS_HOST, VPS_KNOWN_HOSTS, VPS_SSH_KEY.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Commit to deploy (empty = newest tested main)'
+        required: false
+        default: ''
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: vps-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: vps
+    steps:
+      - name: Choose a tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/test.yml/runs"
+          if [ -z "$INPUT" ]; then
+            # GitHub's status/branch filters on this list can lag, so read the plain list and pick here.
+            SHA=$(gh api "$runs?per_page=50" --jq '[.workflow_runs[] | select(.head_branch == "main" and .event == "push" and .conclusion == "success")][0].head_sha // empty')
+            [ -n "$SHA" ] || { echo "::error::No commit on main has passed 'Test Computer Plus' yet."; exit 1; }
+          else
+            echo "$INPUT" | grep -Eq '^[0-9a-fA-F]{7,40}$' || { echo "::error::'commit' must be a commit id (7-40 hex characters)."; exit 1; }
+            SHA=$(gh api "repos/$GITHUB_REPOSITORY/commits/$INPUT" --jq .sha) || { echo "::error::Commit $INPUT not found."; exit 1; }
+            PASSED=$(gh api "$runs?per_page=100" --jq "[.workflow_runs[] | select(.head_sha == \"$SHA\" and .conclusion == \"success\")] | length")
+            [ "$PASSED" -gt 0 ] || { echo "::error::Commit ${SHA:0:7} has not passed 'Test Computer Plus'. Push it to main and wait for that to finish first."; exit 1; }
+          fi
+          MSG=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA" --jq '.commit.message | split("\n")[0]')
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
+          echo "### Deploying ${SHA:0:7} to the VPS" >> "$GITHUB_STEP_SUMMARY"
+          echo "$MSG" >> "$GITHUB_STEP_SUMMARY"
+      - name: Update the VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_KNOWN_HOSTS" ] || [ -z "$VPS_SSH_KEY" ]; then
+            echo "::error::Add the secrets VPS_HOST, VPS_KNOWN_HOSTS and VPS_SSH_KEY (printed by enable-github-deploy.sh on the VPS)."; exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
+            "geargrid-deploy@$VPS_HOST" "deploy $SHA"
+          rm -f ~/.ssh/deploy_key
+          echo "Live on the VPS: ${SHA:0:7}" >> "$GITHUB_STEP_SUMMARY"

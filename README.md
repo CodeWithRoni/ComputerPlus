@@ -5,7 +5,11 @@
 Independent Bangladesh electronics retail website with an original visual identity, familiar marketplace navigation and **no Karvio ERP connection**.
 
 ## Hosting
-Computer Plus runs on its own server: a Node.js app with PostgreSQL behind nginx, serving the storefront, the admin panel (`/admin.html`), the API (`/api`) and uploaded images (`/media`) from one domain. **[Deploy on an Ubuntu VPS](deploy/README.md)** — one setup script, then `create-admin`.
+Computer Plus runs on a VPS: a Node.js app with PostgreSQL behind Caddy (beside Karvio) or nginx (on its own server), serving the storefront, the admin panel (`/admin.html`), the API (`/api`) and uploaded images (`/media`) from one domain. **[Deploy on an Ubuntu VPS](deploy/README.md)** — one setup script, then `create-admin`.
+
+Every push to `main` and every pull request runs **Test Computer Plus** (`tests/run.sh`: API, browser and email checks against a fresh PostgreSQL). **Deploy to VPS** (Actions, run by hand) sends only commits that passed it; the VPS builds the new version beside the running one, backs up the database and switches back by itself if the new version does not start.
+
+Run the checks locally: `npm run build && TEST_DATABASE_URL=postgres://user:pass@127.0.0.1:5432/computerplus_test bash tests/run.sh` (the database name must end in `_test`; it is emptied first).
 
 The earlier GitHub Pages + Supabase deployment is no longer updated automatically.
 
@@ -18,7 +22,8 @@ src/
   pages/                 Storefront pages, customer account and Admin* console pages
   lib/                   API client, cart/catalog store, auth, PC builder rules
 backend/postgres/        Production server: API, accounts, orders, admin, images (PostgreSQL)
-deploy/                  VPS setup, update and backup scripts, nginx and systemd files
+deploy/                  VPS setup, update, rollback, backup and GitHub-deploy scripts; Caddy, nginx and systemd files
+tests/                   Full check suite (tests/run.sh), run by GitHub Actions
 supabase/
   functions/geargrid-api Request handler and validation shared with backend/postgres (also the old Supabase Edge API)
   migrations/            Schema of the old Supabase deployment
@@ -26,7 +31,7 @@ android/                 WebView Android app for the storefront
 branding/                Logo and icon pack
 backend/mysql, backend/src  Earlier MySQL and Cloudflare Worker backends (not used in production)
 docs/                    Old GitHub Pages build — do not edit by hand
-.github/workflows/       Android build; GitHub Pages build (manual only)
+.github/workflows/       Test Computer Plus, Deploy to VPS, Android build, GitHub Pages build (manual only)
 ```
 
 ## Setup
