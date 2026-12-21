@@ -30,7 +30,10 @@ export function StoreSettings({ initial, save, upload, busy, section }) {
       onChange={(event) => change(key, event.target.value)} />
   </label>;
 
-  const bannerFields = ['banner_image', 'banner_title', 'banner_text', 'banner_button', 'banner_link'];
+  const bannerFields = ['banner_slides', 'banner_image', 'banner_title', 'banner_text', 'banner_button', 'banner_link'];
+  const slides = draft.banner_slides || [];
+  const setSlide = (index, patch) => change('banner_slides', slides.map((slide, i) => i === index ? { ...slide, ...patch } : slide));
+  const moveSlide = (index, by) => { const next = [...slides]; [next[index], next[index + by]] = [next[index + by], next[index]]; change('banner_slides', next); };
   const generalFields = ['shop_name', 'low_stock_threshold', 'header_logo', 'favicon'];
   const isBanner = section === 'banners';
   return <form className="console-settings" onSubmit={(event) => { event.preventDefault();
@@ -44,6 +47,24 @@ export function StoreSettings({ initial, save, upload, busy, section }) {
         {media('header_logo', 'Header logo')}
         {media('favicon', 'Browser tab icon (favicon)')}
       </div>
+    </section>}
+    {isBanner && <section className="console-panel">
+      <div className="console-panel-heading"><div><h2>Homepage slides</h2><p>Picture banners that rotate at the top of the homepage (best size 1280 × 440). With no slides, the banner below is shown.</p></div>
+        <button type="button" className="btn" disabled={slides.length >= 6} onClick={() => change('banner_slides', [...slides, { image: '', link: '', alt: '' }])}>Add slide</button></div>
+      {slides.length === 0 && <p className="muted">No slides yet.</p>}
+      {slides.map((slide, index) => <div key={index} className="console-slide">
+        <b>Slide {index + 1}</b>
+        <div className="console-settings-grid">
+          <ImageField label={`Slide ${index + 1} image`} value={slide.image} onChange={(image) => setSlide(index, { image })} upload={upload} busy={busy} />
+          <label className="field"><span>Opens</span><input value={slide.link || ''} placeholder="/products?g=laptop or https://…" onChange={(event) => setSlide(index, { link: event.target.value })} /></label>
+          <label className="field"><span>Description (for screen readers and search)</span><input value={slide.alt || ''} maxLength={120} onChange={(event) => setSlide(index, { alt: event.target.value })} /></label>
+        </div>
+        <div className="console-slide-tools">
+          <button type="button" className="btn" disabled={index === 0} onClick={() => moveSlide(index, -1)}>Move up</button>
+          <button type="button" className="btn" disabled={index === slides.length - 1} onClick={() => moveSlide(index, 1)}>Move down</button>
+          <button type="button" className="btn" onClick={() => change('banner_slides', slides.filter((_, i) => i !== index))}>Remove</button>
+        </div>
+      </div>)}
     </section>}
     {isBanner && <section className="console-panel">
       <div className="console-panel-heading"><div><h2>Homepage banner</h2><p>Empty fields use the default banner. To list a product under Offers, set its regular price above its selling price in Products & inventory.</p></div></div>

@@ -5,12 +5,9 @@ import { money } from '../lib/format';
 import { isOffer } from '../lib/pcBuilder';
 import { ProductCard, Empty } from '../components/ui';
 
-// Filters shoppers use most come first; any other filter follows in name order.
-const FILTER_ORDER = ['Processor', 'RAM', 'Memory Type', 'Storage Capacity', 'Storage Type', 'Graphics', 'Graphics Memory', 'Display Size',
-  'Resolution', 'Refresh Rate', 'Panel Type', 'CPU Socket', 'Form Factor', 'Power', 'Efficiency', 'UPS Capacity', 'Wi-Fi Standard',
-  'Connectivity', 'Printer Type', 'Print Color', 'Operating System', 'Color', 'Warranty'];
-const filterRank = (name) => { const index = FILTER_ORDER.indexOf(name); return index === -1 ? FILTER_ORDER.length : index; };
+import { filterRank } from '../lib/compare';
 
+const PAGE_SIZES = [20, 40, 60];
 const SORTS = [['new', 'Newest'], ['low', 'Price: low to high'], ['high', 'Price: high to low'], ['rating', 'Top rated'], ['name', 'Name']];
 
 export default function Products() {
@@ -22,7 +19,9 @@ export default function Products() {
   const minPrice = params.get('min') || '', maxPrice = params.get('max') || '';
   const specParam = params.get('f') || '';
   const picked = useMemo(() => new Set(specParam.split(',').filter(Boolean)), [specParam]);
-  const set = (patch) => { const n = new URLSearchParams(params); Object.entries(patch).forEach(([k, v]) => (v ? n.set(k, v) : n.delete(k))); setParams(n, { replace: true }); setOpen(false); };
+  const perPage = PAGE_SIZES.includes(Number(params.get('limit'))) ? Number(params.get('limit')) : PAGE_SIZES[0];
+  // Any change to the filters starts again from page 1.
+  const set = (patch) => { const n = new URLSearchParams(params); if (!('page' in patch)) n.delete('page'); Object.entries(patch).forEach(([k, v]) => (v ? n.set(k, v) : n.delete(k))); setParams(n, { replace: true }); setOpen(false); };
 
   const brandName = useMemo(() => Object.fromEntries(brands.map((x) => [x.id, x.name])), [brands]);
   const catName = useMemo(() => Object.fromEntries(groups.flatMap((x) => [[x.id, x.name], ...x.categories.map((y) => [y.id, y.name])])), [groups]);
@@ -50,6 +49,10 @@ export default function Products() {
     : sort === 'name' ? x.name.localeCompare(y.name) : sort === 'rating' ? (y.rating || 0) - (x.rating || 0) || y.reviews - x.reviews : (x.created_at < y.created_at ? 1 : -1)),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [base, selectedByAttribute, sort]);
+  const pages = Math.max(1, Math.ceil(list.length / perPage));
+  const page = Math.min(pages, Math.max(1, Number.parseInt(params.get('page'), 10) || 1));
+  const shown = list.slice((page - 1) * perPage, page * perPage);
+  const goPage = (n) => { set({ page: n > 1 ? String(n) : '' }); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const facets = attributes.map((a) => {
     const pool = base.filter((p) => matchesSpecs(p, a.id));
     const values = a.values.map((v) => ({ ...v, count: pool.filter((p) => p.attribute_value_ids?.includes(v.id)).length }))
@@ -62,6 +65,7 @@ export default function Products() {
     // Keep the filter panel open on phones so several options can be ticked in a row.
     const n = new URLSearchParams(params);
     if (next.size) n.set('f', [...next].join(',')); else n.delete('f');
+    n.delete('page');
     setParams(n, { replace: true });
   };
   const pickedNames = attributes.flatMap((a) => a.values.filter((v) => picked.has(v.id)).map((v) => ({ id: v.id, label: `${a.name}: ${v.name}` })));
@@ -123,13 +127,24 @@ export default function Products() {
             <strong>{list.length} {list.length === 1 ? 'product' : 'products'}</strong>
             <button type="button" className="btn filters-toggle" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="catalog-filters">{open ? 'Hide filters' : 'Filters'}{(g || b || picked.size) ? ' •' : ''}</button>
             <label className="check"><input type="checkbox" checked={inStock} onChange={(e) => set({ stock: e.target.checked ? '1' : '' })} /> In stock only</label>
-            <select value={sort} onChange={(e) => set({ sort: e.target.value === 'new' ? '' : e.target.value })} aria-label="Sort">{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            <label className="toolbar-select">Show:<select value={perPage} onChange={(e) => set({ limit: e.target.value === String(PAGE_SIZES[0]) ? '' : e.target.value })} aria-label="Products per page">{PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}</select></label>
+            <label className="toolbar-select">Sort by:<select value={sort} onChange={(e) => set({ sort: e.target.value === 'new' ? '' : e.target.value })} aria-label="Sort">{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
           </div>
           {pickedNames.length > 0 && <div className="active-filters" aria-label="Selected filters">
             {pickedNames.map(({ id, label }) => <button key={id} type="button" className="chip on" onClick={() => togglePick(id)} aria-label={`Remove filter ${label}`}>{label} <span aria-hidden="true">×</span></button>)}
             <button type="button" className="link-button" onClick={() => set({ f: '' })}>Clear filters</button>
           </div>}
-          {list.length ? <div className="grid retail-product-grid">{list.map((p) => <ProductCard key={p.id} p={p} brand={brandName[p.brand_id]} currency={shop.currency} />)}</div>
+          {list.length ? <div className="grid retail-product-grid">{shown.map((p) => <ProductCard key={p.id} p={p} brand={brandName[p.brand_id]} currency={shop.currency} />)}</div>
+            : null}
+          {pages > 1 && <nav className="pager" aria-label="Pages">
+            <button type="button" disabled={page === 1} onClick={() => goPage(page - 1)} aria-label="Previous page">‹ Prev</button>
+            {Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 2).map((n, i, all) => <span key={n}>
+              {i > 0 && n - all[i - 1] > 1 && <span className="pager-gap" aria-hidden="true">…</span>}
+              <button type="button" className={n === page ? 'on' : ''} aria-current={n === page ? 'page' : undefined} onClick={() => goPage(n)}>{n}</button>
+            </span>)}
+            <button type="button" disabled={page === pages} onClick={() => goPage(page + 1)} aria-label="Next page">Next ›</button>
+          </nav>}
+          {list.length ? <p className="pager-count muted">Showing {(page - 1) * perPage + 1}–{Math.min(page * perPage, list.length)} of {list.length}</p>
             : <Empty title={offers ? "No offers found" : "No products found"}><button type="button" className="btn" onClick={() => setParams(g ? { g } : {}, { replace: true })}>Clear search and filters</button></Empty>}
         </section>
       </div>

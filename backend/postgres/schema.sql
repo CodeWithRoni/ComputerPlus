@@ -63,6 +63,8 @@ create table if not exists products (
   foreign key (group_id, category_id) references product_categories(group_id, id)
 );
 create index if not exists products_active_created on products (active, created_at desc, id);
+-- More pictures shown after the main image on the product page (HTTPS links, up to 8).
+alter table products add column if not exists gallery jsonb not null default '[]';
 
 -- Attribute and option names are unique regardless of letter case.
 create table if not exists attributes (

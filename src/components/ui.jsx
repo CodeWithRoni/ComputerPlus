@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { isOffer, saving } from '../lib/pcBuilder';
-import { useCompare } from '../lib/compare';
+import { useCompare, productSpecs, filterRank } from '../lib/compare';
 import { Link } from 'react-router-dom';
 import { imageUrl } from '../lib/api';
 import { useShop } from '../lib/store';
@@ -54,13 +54,20 @@ export function CompareButton({ p, className = '' }) {
   }}><span aria-hidden="true">{on ? '✓' : '+'}</span> {on ? 'Added to compare' : 'Compare'}<span className="sr-only">: {p.name}</span></button>;
 }
 
+/** Up to `limit` "Name: value" lines from the product's specifications, for cards and the product page. */
+export function keyFeatures(p, attributes = [], limit = 4) {
+  return productSpecs(p, attributes).sort(([x], [y]) => filterRank(x) - filterRank(y)).slice(0, limit).map(([name, values]) => [name, values.join(', ')]);
+}
+
 export function ProductCard({ p, brand, currency }) {
   const add = useShop((s) => s.add);
+  const attributes = useShop((s) => s.catalog.attributes);
   const liked=useFavorites(s=>s.ids.includes(p.id));
   const toggle=useFavorites(s=>s.toggle);
   const off = saving(p);
+  const features = keyFeatures(p, attributes);
   return (
-    <article className="pcard">
+    <article className={`pcard${p.in_stock ? '' : ' pcard-out'}`}>
       {off && <span className="pcard-save">Save {money(off.amount, currency)} <b>-{off.percent}%</b></span>}
       <button type="button" className={`favorite-btn ${liked?'liked':''}`} onClick={()=>toggle(p.id)} aria-label={liked?'Remove from wishlist':'Add to wishlist'} aria-pressed={liked}>{liked?'♥':'♡'}</button>
       <Link to={`/p/${p.id}`} aria-label={p.name}>
@@ -68,13 +75,15 @@ export function ProductCard({ p, brand, currency }) {
         <div className="pcard-body">
           {brand && <span className="pcard-brand">{brand}</span>}
           <span className="pcard-name">{p.name}</span>
+          {features.length > 0 && <ul className="pcard-features">{features.map(([name, value]) => <li key={name}><span>{name}:</span> {value}</li>)}</ul>}
           <RatingLine p={p} />
-          <span className="price">{money(p.price, currency)} {isOffer(p) && <s className="retail-previous-price">{money(p.compare_at_price, currency)}</s>}{p.decimal ? <small className="muted"> / {p.unit}</small> : null}</span>
         </div>
       </Link>
       <div className="pcard-foot">
-        <StockBadge p={p} />
-        <button type="button" className="btn btn-primary" disabled={!p.in_stock} onClick={() => add(p, 1)} aria-label={`Add ${p.name} to cart`}>Add to cart</button>
+        <span className="price">{money(p.price, currency)} {isOffer(p) && <s className="retail-previous-price">{money(p.compare_at_price, currency)}</s>}{p.decimal ? <small className="muted"> / {p.unit}</small> : null}</span>
+        {p.in_stock
+          ? <button type="button" className="btn btn-primary pcard-buy" onClick={() => add(p, 1)} aria-label={`Add ${p.name} to cart`}><CartIcon /> Add to cart</button>
+          : <span className="pcard-soldout"><StockBadge p={p} /></span>}
         <CompareButton p={p} />
       </div>
     </article>

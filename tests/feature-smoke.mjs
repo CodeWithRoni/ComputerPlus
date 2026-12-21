@@ -78,3 +78,20 @@ await api('admin.workspace.save', { section: 'articles', data: { status: 'Publis
 const articles = await api('shop.content.list', { section: 'articles' });
 check('article list with excerpt', articles.length === 1 && articles[0].excerpt.startsWith('Start with watts') && articles[0].slug === 'how-to-choose-a-ups');
 await expectError('unknown content section', api('shop.content.list', { section: 'returns' }), /Unknown content/);
+
+// More product pictures and homepage slides
+const cpu = (await api('admin.products', {}, T)).find((p) => p.id === 'cpu-a');
+await api('admin.product.upsert', { product: { ...cpu, image: 'https://img.example.com/cpu-1.jpg', gallery: ['https://img.example.com/cpu-2.jpg', '', 'https://img.example.com/cpu-2.jpg'] } }, T);
+check('product pictures: main first, then gallery (no blanks or repeats)',
+  JSON.stringify((await api('shop.catalog')).products.find((p) => p.id === 'cpu-a').images) === '["https://img.example.com/cpu-1.jpg","https://img.example.com/cpu-2.jpg"]');
+const kept = (await api('admin.products', {}, T)).find((p) => p.id === 'cpu-a');
+await api('admin.product.upsert', { product: { ...kept, gallery: undefined, name: kept.name } }, T);
+check('saving without gallery keeps pictures', (await api('shop.catalog')).products.find((p) => p.id === 'cpu-a').images.length === 2);
+await expectError('picture must be HTTPS', api('admin.product.upsert', { product: { ...kept, gallery: ['http://insecure.example.com/x.jpg'] } }, T), /HTTPS/);
+await expectError('too many pictures', api('admin.product.upsert', { product: { ...kept, gallery: Array(9).fill('https://img.example.com/a.jpg') } }, T), /up to 8/);
+await api('admin.settings.save', { banner_slides: [{ image: 'https://img.example.com/slide.jpg', link: '/products?g=laptop', alt: 'Laptop deals' }, { image: 'https://img.example.com/s2.jpg' }] }, T);
+const slides = (await api('shop.catalog')).settings.banner_slides;
+await expectError('slide link must be safe', api('admin.settings.save', { banner_slides: [{ image: 'https://img.example.com/s.jpg', link: 'javascript:alert(1)' }] }, T), /HTTPS/);
+check('homepage slides saved', slides.length === 2 && slides[0].link === '/products?g=laptop' && slides[1].link === '');
+await expectError('slide needs an image', api('admin.settings.save', { banner_slides: [{ image: 'not a link' }] }, T), /HTTPS/);
+await api('admin.settings.save', { banner_slides: [] }, T);

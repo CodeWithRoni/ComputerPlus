@@ -44,7 +44,7 @@ async function describe(path, params, origin) {
   const product = /^\/p\/([^/]+)$/.exec(path);
   if (product) {
     const id = decodeURIComponent(product[1]);
-    const [p] = await query(pool, `select p.id, p.name, p.sku, p.description, p.price, p.compare_at_price, p.stock, p.image,
+    const [p] = await query(pool, `select p.id, p.name, p.sku, p.description, p.price, p.compare_at_price, p.stock, p.image, p.gallery,
       b.name as brand, coalesce(c.name, g.name) as category,
       (select round(avg(rating)::numeric, 1) from product_reviews r where r.product_id = p.id and r.status = 'published') as rating,
       (select count(*) from product_reviews r where r.product_id = p.id and r.status = 'published') as reviews
@@ -61,7 +61,7 @@ async function describe(path, params, origin) {
       image: httpsImage(p.image) || page.image,
       data: {
         '@context': 'https://schema.org', '@type': 'Product', name: p.name, url, sku: p.sku || p.id,
-        ...(httpsImage(p.image) ? { image: [p.image] } : {}),
+        ...(httpsImage(p.image) ? { image: [p.image, ...(p.gallery || []).filter(httpsImage)] } : {}),
         ...(p.description ? { description: plain(p.description, 500) } : {}),
         ...(p.brand ? { brand: { '@type': 'Brand', name: p.brand } } : {}),
         ...(p.category ? { category: p.category } : {}),

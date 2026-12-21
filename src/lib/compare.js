@@ -33,6 +33,12 @@ export const useCompare = create((set, get) => ({
 }));
 
 /** Attribute name → option names for one product, in the catalog's attribute order. */
+// Specifications shoppers look at most come first (filters, key features); any other follows in name order.
+const SPEC_ORDER = ['Processor', 'RAM', 'Memory Type', 'Storage Capacity', 'Storage Type', 'Graphics', 'Graphics Memory', 'Display Size',
+  'Resolution', 'Refresh Rate', 'Panel Type', 'CPU Socket', 'Form Factor', 'Power', 'Efficiency', 'UPS Capacity', 'Wi-Fi Standard',
+  'Connectivity', 'Printer Type', 'Print Color', 'Operating System', 'Color', 'Warranty'];
+export const filterRank = (name) => { const index = SPEC_ORDER.indexOf(name); return index === -1 ? SPEC_ORDER.length : index; };
+
 export function productSpecs(product, attributes = []) {
   const chosen = new Set(product.attribute_value_ids || []);
   return attributes.map((attribute) => [attribute.name, attribute.values.filter((value) => chosen.has(value.id)).map((value) => value.name)])

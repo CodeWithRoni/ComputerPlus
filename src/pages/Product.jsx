@@ -3,9 +3,9 @@ import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useShop } from '../lib/store';
 import { money, warrantyText } from '../lib/format';
 import { isOffer } from '../lib/pcBuilder';
-import { Photo, StockBadge, Stepper, Empty, ProductCard, Stars, CompareButton } from '../components/ui';
+import { Photo, StockBadge, Stepper, Empty, Stars, CompareButton, keyFeatures } from '../components/ui';
 import ProductFeedback from '../components/ProductFeedback';
-import { productSpecs } from '../lib/compare';
+import { productSpecs, filterRank } from '../lib/compare';
 import { saving } from '../lib/pcBuilder';
 
 export default function Product({ session }) {
@@ -21,40 +21,49 @@ export default function Product({ session }) {
   const group = groups.find((g) => g.id === p.group_id), cat = group?.categories.find((c) => c.id === p.category_id);
   const images = (p.images || []).length ? p.images : [null];
   const details = [['Brand',brand],['Model',p.sku],['Category',cat?.name || group?.name],['CPU socket',p.pc_specs?.socket],['Memory type',p.pc_specs?.memory],['Warranty',p.warranty_days > 0 ? warrantyText(p.warranty_days) : null],
-    ...productSpecs(p, attributes).map(([name, values]) => [name, values.join(', ')]),['Availability',p.in_stock ? 'In stock' : 'Out of stock']]
+    ...productSpecs(p, attributes).sort(([x], [y]) => filterRank(x) - filterRank(y)).map(([name, values]) => [name, values.join(', ')]),['Availability',p.in_stock ? 'In stock' : 'Out of stock']]
     .filter(([label,value],index,all)=>value && all.findIndex(([other]) => other === label) === index);
   const off = saving(p);
-  const related = products.filter((x) => x.id !== p.id && x.in_stock && (x.category_id ? x.category_id === p.category_id : x.group_id === p.group_id)).slice(0, 4);
+  const related = products.filter((x) => x.id !== p.id && x.in_stock && (x.category_id ? x.category_id === p.category_id : x.group_id === p.group_id)).slice(0, 6);
   const step = p.decimal ? 0.5 : 1;
+
+  const features = keyFeatures(p, attributes, 6);
+  const jump = (target) => (event) => { event.preventDefault(); document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
   return (
     <>
-      <div className="crumbs"><Link to="/products">Products</Link>{group && <> › <Link to={`/products?g=${group.id}`}>{group.name}</Link></>}{cat && <> › <Link to={`/products?g=${group.id}&c=${cat.id}`}>{cat.name}</Link></>}</div>
+      <div className="crumbs"><Link to="/">Home</Link> › <Link to="/products">Products</Link>{group && <> › <Link to={`/products?g=${group.id}`}>{group.name}</Link></>}{cat && <> › <Link to={`/products?g=${group.id}&c=${cat.id}`}>{cat.name}</Link></>}</div>
       <div className="pdp">
         <div className="gallery">
           <Photo product={p} id={images[pic] || undefined} width={1000} alt={`${p.name}${images.length > 1 ? ` — picture ${pic + 1}` : ''}`} />
           {images.length > 1 && <div className="thumbs">{images.map((img, i) => <button type="button" key={img} className={i === pic ? 'on' : ''} onClick={() => setPic(i)} aria-label={`Picture ${i + 1}`}><Photo product={p} id={img} width={160} alt="" /></button>)}</div>}
         </div>
         <div className="pdp-info">
-          {brand && <span className="pcard-brand">{brand}</span>}
           <h1>{p.name}</h1>
-          {p.reviews > 0 && <a className="pdp-rating" href="#reviews" onClick={(event) => { event.preventDefault(); document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' }); }}>
-            <Stars rating={p.rating} size={16} /> {Number(p.rating).toFixed(1)} · {p.reviews} review{p.reviews === 1 ? '' : 's'}</a>}
-          <div className="buy"><span className="price">{money(p.price, shop.currency)} {isOffer(p) && <s className="retail-previous-price">{money(p.compare_at_price, shop.currency)}</s>}{p.decimal ? <small className="muted"> / {p.unit}</small> : null}</span><StockBadge p={p} />{off && <span className="pdp-save">Save {money(off.amount, shop.currency)} (-{off.percent}%)</span>}</div>
-          <div className="facts">
-            {p.sku && <span>Model: {p.sku}</span>}
-            {p.warranty_days > 0 && <span>{warrantyText(p.warranty_days)}</span>}
-            {cat && <span>{cat.name}</span>}
+          <div className="pdp-chips">
+            <span>Price: <b>{money(p.price, shop.currency)}</b></span>
+            {isOffer(p) && <span>Regular price: <b><s>{money(p.compare_at_price, shop.currency)}</s></b></span>}
+            <span>Status: <b className={p.in_stock ? 'ok' : 'bad'}>{p.in_stock ? 'In stock' : 'Out of stock'}</b></span>
+            {p.sku && <span>Product code: <b>{p.sku}</b></span>}
+            {brand && <span>Brand: <b>{brand}</b></span>}
           </div>
+          {p.reviews > 0 && <a className="pdp-rating" href="#reviews" onClick={jump('reviews')}>
+            <Stars rating={p.rating} size={16} /> {Number(p.rating).toFixed(1)} · {p.reviews} review{p.reviews === 1 ? '' : 's'}</a>}
+          {features.length > 0 && <div className="pdp-features">
+            <h2>Key features</h2>
+            <ul>{features.map(([name, value]) => <li key={name}>{name}: {value}</li>)}</ul>
+            <a href="#specification" onClick={jump('specification')}>View more info</a>
+          </div>}
+          <div className="buy"><span className="price">{money(p.price, shop.currency)} {isOffer(p) && <s className="retail-previous-price">{money(p.compare_at_price, shop.currency)}</s>}{p.decimal ? <small className="muted"> / {p.unit}</small> : null}</span><StockBadge p={p} />{off && <span className="pdp-save">Save {money(off.amount, shop.currency)} (-{off.percent}%)</span>}</div>
+          {p.warranty_days > 0 && <div className="facts"><span>{warrantyText(p.warranty_days)}</span></div>}
           {p.in_stock ? (
             <div className="buy">
               <Stepper value={n} onChange={setN} min={step} step={step} max={p.decimal ? 1000 : 50} label={`Quantity${p.decimal ? ` (${p.unit})` : ''}`} />
-              <button type="button" className="btn btn-primary btn-lg" onClick={() => add(p, n)}>Add to cart</button>
-              <button type="button" className="btn btn-lg" onClick={() => { add(p, n); navigate('/cart'); }}>Buy now</button>
+              <button type="button" className="btn btn-primary btn-lg" onClick={() => { add(p, n); navigate('/cart'); }}>Buy now</button>
+              <button type="button" className="btn btn-lg" onClick={() => add(p, n)}>Add to cart</button>
             </div>
            ) : <p className="muted">Out of stock right now.{shop.phone ? <> Call <a href={`tel:${shop.phone}`}>{shop.phone}</a> to ask when it is back.</> : null}</p>}
           <div className="pdp-tools"><CompareButton p={p} /><Link to="/compare" className="link">Go to compare</Link></div>
-          {p.description && <div className="card"><h3 style={{ marginBottom: 6 }}>About this product</h3><div className="desc">{p.description}</div></div>}
           <div className="assure">
             {shop.cod && <div><b>Cash on delivery</b>Pay when you receive it</div>}
             {shop.bkash.enabled && <div><b>bKash</b>Pay before delivery</div>}
@@ -62,13 +71,36 @@ export default function Product({ session }) {
           </div>
         </div>
       </div>
-      <section className="product-detail-section" aria-label="Product information"><div className="section-head"><h2>Product details</h2></div><div className="product-detail-grid"><div className="card"><h3>Key specifications</h3><dl className="specification-list">{details.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></div><div className="card"><h3>Description</h3><div className="desc">{p.description || "More product information will be available soon."}</div></div></div></section>
-      <div id="reviews" />
-      <ProductFeedback key={p.id} product={p} session={session} />
-      {related.length > 0 && <>
-        <div className="section-head"><h2>You may also like</h2></div>
-        <div className="grid">{related.map((x) => <ProductCard key={x.id} p={x} brand={brands.find((b) => b.id === x.brand_id)?.name} currency={shop.currency} />)}</div>
-      </>}
+      <nav className="pdp-tabs" aria-label="Product sections">
+        <a href="#specification" onClick={jump('specification')}>Specification</a>
+        <a href="#description" onClick={jump('description')}>Description</a>
+        <a href="#reviews" onClick={jump('reviews')}>Reviews ({p.reviews || 0})</a>
+      </nav>
+      <div className="pdp-sections">
+        <div className="pdp-main">
+          <section id="specification" className="card pdp-section" aria-labelledby="spec-title">
+            <h2 id="spec-title">Specification</h2>
+            <table className="spec-table"><tbody>
+              <tr className="spec-group"><th colSpan={2}>Basic information</th></tr>
+              {details.map(([label, value]) => <tr key={label}><td>{label}</td><td>{value}</td></tr>)}
+            </tbody></table>
+          </section>
+          <section id="description" className="card pdp-section" aria-labelledby="desc-title">
+            <h2 id="desc-title">Description</h2>
+            <h3 className="pdp-desc-name">{p.name}</h3>
+            <div className="desc">{p.description || 'More product information will be available soon.'}</div>
+          </section>
+          <div id="reviews" />
+          <ProductFeedback key={p.id} product={p} session={session} />
+        </div>
+        {related.length > 0 && <aside className="pdp-related" aria-label="Related products">
+          <h2>Related products</h2>
+          {related.map((x) => <Link key={x.id} to={`/p/${x.id}`} className="pdp-related-item">
+            <Photo product={x} width={160} alt="" />
+            <span><b>{x.name}</b><em>{money(x.price, shop.currency)}</em></span>
+          </Link>)}
+        </aside>}
+      </div>
     </>
   );
 }

@@ -7,6 +7,7 @@ import { RetailIcon, shopDepartments } from '../components/retail';
 import FlashDeal, { activeFlashDeal } from '../components/FlashDeal';
 import heroArt from '../assets/retail-hero.svg';
 import { storePath } from '../lib/routes';
+import HeroSlider from '../components/HeroSlider';
 
 function ProductRow({ id, title, text, link, products, brandName, currency }) {
   return <section className="retail-section" aria-labelledby={id}>
@@ -43,12 +44,13 @@ export default function Home() {
   const buttonText = banner.banner_button || 'Shop all products';
   const bannerLink = banner.banner_link || '/products';
   const bannerPath = storePath(bannerLink);
+  const slides = (banner.banner_slides || []).filter((slide) => slide.image);
   const buttonContent = <>{buttonText} <span aria-hidden="true">→</span></>;
 
   return (
     <div className="retail-home">
       <div className="retail-masthead">
-        <section className="retail-hero" aria-labelledby="home-title">
+        {slides.length > 0 ? <><h1 className="sr-only">{shop.name}</h1><HeroSlider slides={slides} /></> : <section className="retail-hero" aria-labelledby="home-title">
           <div className="retail-hero-copy">
             <span className="retail-kicker">LAPTOPS · PC PARTS · ACCESSORIES</span>
             <h1 id="home-title">{banner.banner_title || <>Build, upgrade<br className="desktop-break" /> and play<span>.</span></>}</h1>
@@ -60,7 +62,7 @@ export default function Home() {
             </div>
           </div>
           <img className={`retail-hero-art ${banner.banner_image ? "retail-custom-art" : ""}`} src={banner.banner_image || heroArt} alt="" fetchPriority="high" />
-        </section>
+        </section>}
 
         <aside className="retail-shortcuts" aria-label="Shopping shortcuts">
           <Link className="retail-shortcut retail-shortcut-stock" to="/offers">

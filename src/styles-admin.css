@@ -529,3 +529,11 @@ button.business-stat:hover { cursor: pointer; border-color: #70a7bb; background:
 .feedback-answer-form { display: grid; gap: 8px; }
 .feedback-answer-form textarea { width: 100%; }
 .console-flash-table input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; }
+.console-slide { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
+.console-slide-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.console-slide-tools .btn { height: 34px; font-size: 13px; }
+.console-gallery { display: grid; gap: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.console-gallery legend { font-weight: 800; padding: 0 6px; }
+.console-gallery legend small { font-weight: 600; color: var(--muted); }
+.console-gallery-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.console-gallery > .btn { justify-self: start; }

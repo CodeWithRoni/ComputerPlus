@@ -26,6 +26,7 @@ import CompareBar from './components/CompareBar';
 import './styles-startech.css';
 import './styles-retail.css';
 import './styles-features.css';
+import './styles-design.css';
 
 export default function App() {
   return <BrowserRouter><Shell /></BrowserRouter>;

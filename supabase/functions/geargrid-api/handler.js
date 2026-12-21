@@ -42,7 +42,7 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
     const products = results.map((p) => ({
       ...p, price: Number(p.price), in_stock: p.stock > 0, low_stock: p.stock <= threshold,
       rating: p.rating == null ? null : Number(p.rating), reviews: Number(p.reviews || 0),
-      images: p.image ? [p.image] : [],
+      images: [p.image, ...(Array.isArray(p.gallery) ? p.gallery : [])].filter(Boolean),
     }));
     const storefrontSettings = { ...settings };
     delete storefrontSettings.registration_email;
@@ -175,6 +175,10 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
             || (socket && !/^[A-Z0-9 -]{2,20}$/.test(socket)) || !['', 'DDR3', 'DDR4', 'DDR5'].includes(memory))
             throw new Error('Choose valid PC Builder specifications');
           details.pc_specs = { slot, socket, memory, ...(watts !== null ? { watts } : {}) };
+        }
+        if (Object.hasOwn(p, 'gallery')) {
+          if (!Array.isArray(p.gallery) || p.gallery.length > 8) throw new Error('A product can have up to 8 more pictures');
+          details.gallery = [...new Set(p.gallery.map((link) => httpsUrl(link)).filter(Boolean))];
         }
         if (Object.hasOwn(p, 'attribute_value_ids')) {
           const values = p.attribute_value_ids;

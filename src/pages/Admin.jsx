@@ -18,7 +18,7 @@ import { AdminFeedback, AdminFlashDeal } from './AdminFeedback';
 import { pcSlots } from '../lib/pcBuilder';
 import { brandIcon, brandLogo, brandName } from '../lib/brand';
 
-const emptyProduct = { id: '', name: '', sku: '', description: '', price: 0, stock: 0, group_id: '', category_id: '', brand_id: '', image: '', unit: 'pcs', active: true };
+const emptyProduct = { id: '', name: '', sku: '', description: '', price: 0, stock: 0, group_id: '', category_id: '', brand_id: '', image: '', gallery: [], unit: 'pcs', active: true };
 const statuses = { new: 'New', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
 const productFields = [
   ['id', 'Product ID', true], ['sku', 'Model / SKU'],
@@ -199,7 +199,15 @@ function ProductEditor({ product, groups, brands, attributes = [], upload, exist
           <input type="number" min="0" max="3000" step="1" placeholder="Unspecified" value={product.pc_specs?.watts ?? ''} onChange={(event) => onChange('pc_specs', { ...product.pc_specs, watts: event.target.value === '' ? null : Number(event.target.value) })} />
         </label>
       </fieldset>
-      <div className="console-wide"><ImageField label="Product image" value={product.image} onChange={(value) => onChange('image', value)} upload={upload} busy={busy} /></div>
+      <div className="console-wide"><ImageField label="Main product image" value={product.image} onChange={(value) => onChange('image', value)} upload={upload} busy={busy} /></div>
+      <fieldset className="console-wide console-gallery">
+        <legend>More pictures <small>(shown on the product page, up to 8)</small></legend>
+        {(product.gallery || []).map((link, index) => <div key={index} className="console-gallery-row">
+          <ImageField label={`Picture ${index + 2}`} value={link} onChange={(value) => onChange('gallery', product.gallery.map((old, i) => i === index ? value : old))} upload={upload} busy={busy} />
+          <button type="button" className="btn" onClick={() => onChange('gallery', product.gallery.filter((_, i) => i !== index))} aria-label={`Remove picture ${index + 2}`}>Remove</button>
+        </div>)}
+        {(product.gallery || []).length < 8 && <button type="button" className="btn" onClick={() => onChange('gallery', [...(product.gallery || []), ''])}>Add picture</button>}
+      </fieldset>
       <label className="field console-wide"><span>Description / specifications</span><textarea value={product.description || ''} onChange={(event) => onChange('description', event.target.value)} /></label>
       {error && <p className="console-alert console-wide" role="alert">{error}</p>}
       <div className="console-dialog-actions console-wide">

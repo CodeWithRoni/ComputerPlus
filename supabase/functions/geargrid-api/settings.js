@@ -8,13 +8,19 @@ export function httpsUrl(value) {
   return url.href;
 }
 
+// A store page (/products?…, /p/<id>, /offers, /brands, /pc-builder; older settings wrote them as #/…) or an HTTPS address.
+function bannerDestination(link) {
+  if (link.length <= 2000 && /^#?\/(?:products(?:\?[^#]*)?|p\/[^/?#]+|offers|brands|pc-builder)$/.test(link)) return link;
+  return httpsUrl(link);
+}
+
 export function cleanSettings(payload) {
   const limit = Number(payload.low_stock_threshold ?? 5);
   if (!Number.isInteger(limit) || limit < 0 || limit > 100000)
     throw new Error('Low stock threshold must be a whole number from 0 to 100,000');
   const bannerLink = String(payload.banner_link || '').trim();
-  // A store page: /products?…, /p/<id> or /offers (older settings wrote them as #/…).
-  const allowedRoute = /^#?\/(?:products(?:\?[^#]*)?|p\/[^/?#]+|offers|brands|pc-builder)$/.test(bannerLink);
+  const slides = Array.isArray(payload.banner_slides) ? payload.banner_slides : [];
+  if (slides.length > 6) throw new Error('The homepage can show up to 6 slides');
   const cleaned = {
     shop_name: String(payload.shop_name || '').trim().slice(0, 80),
     low_stock_threshold: limit,
@@ -24,7 +30,13 @@ export function cleanSettings(payload) {
     banner_title: String(payload.banner_title || '').trim().slice(0, 100),
     banner_text: String(payload.banner_text || '').trim().slice(0, 250),
     banner_button: String(payload.banner_button || '').trim().slice(0, 40),
-    banner_link: allowedRoute && bannerLink.length <= 2000 ? bannerLink : httpsUrl(bannerLink),
+    banner_link: bannerDestination(bannerLink),
+    // Picture slides above the homepage banner, each with an optional link and description.
+    banner_slides: slides.map((slide, index) => {
+      const image = httpsUrl(slide?.image);
+      if (!image) throw new Error(`Slide ${index + 1} needs an HTTPS image`);
+      return { image, link: bannerDestination(String(slide.link || '').trim()), alt: String(slide.alt || '').trim().slice(0, 120) };
+    }),
   };
   return Object.fromEntries(Object.entries(cleaned).filter(([key]) => Object.hasOwn(payload, key)));
 }
