@@ -35,7 +35,9 @@ rm -f /usr/local/sbin/geargrid-update /usr/local/sbin/geargrid-rollback /usr/loc
 if id geargrid-deploy >/dev/null 2>&1; then userdel -r geargrid-deploy 2>/dev/null || userdel geargrid-deploy; fi
 
 echo "==> Removing the old database and its user"
-sudo -u postgres psql -q -c "drop database if exists geargrid" -c "drop role if exists geargrid"
+sudo -u postgres psql -q -c "drop database if exists geargrid"
+sudo -u postgres psql -q -c "drop role if exists geargrid" \
+  || echo "Note: the database user geargrid still owns something else, so it was kept. It does no harm."
 
 echo "==> Removing the old files"
 if id geargrid >/dev/null 2>&1; then userdel geargrid; fi
