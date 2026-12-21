@@ -18,7 +18,7 @@ import { consoleData } from './console.js';
 
 const env = process.env;
 if (!env.DATABASE_URL || !env.STORE_URL) {
-  console.error('Set DATABASE_URL and STORE_URL (see deploy/geargrid.env.example).');
+  console.error('Set DATABASE_URL and STORE_URL (see deploy/computerplus.env.example).');
   process.exit(1);
 }
 const port = Number(env.PORT || 3001);

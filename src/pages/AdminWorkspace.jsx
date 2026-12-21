@@ -101,7 +101,7 @@ export default function AdminWorkspace({ tab, token, request }) {
     {notice && <p className="console-notice" role="status">{notice}</p>}
     {tab === 'backup' ? <>
       <p>Back up workspace records as JSON. Restore adds missing records and skips existing ones.</p>
-      <button type="button" className="btn" disabled={busy} onClick={() => submit('export', {}, (data) => download('geargrid-workspace.json', JSON.stringify(data, null, 2), 'application/json'))}>Download workspace backup</button>
+      <button type="button" className="btn" disabled={busy} onClick={() => submit('export', {}, (data) => download('computerplus-workspace.json', JSON.stringify(data, null, 2), 'application/json'))}>Download workspace backup</button>
       <label className="field"><span>Workspace backup file</span><input type="file" accept=".json,application/json" onChange={async (event) => {
         setBackup(null);
         setError('');

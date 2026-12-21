@@ -10,7 +10,7 @@ import { footerSettings } from '../lib/footer';
 import { buildCompatibility, corePcSlots, pcSlots, peripheralPcSlots, productSlot } from '../lib/pcBuilder';
 import { useShop } from '../lib/store';
 
-const guestStorageKey = `geargrid_pc_build:${API_URL}`;
+const guestStorageKey = `computerplus_pc_build:${API_URL}`;
 const savedKey = `${guestStorageKey}:saved`;
 const slotGroups = [
   { title: 'Core Components', slots: corePcSlots },

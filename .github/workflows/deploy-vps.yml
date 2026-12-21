@@ -3,8 +3,8 @@ name: Deploy to VPS
 # GitHub → Actions → "Deploy to VPS" → Run workflow. Leave "commit" empty for the newest main that passed
 # "Test Computer Plus", or give a commit that passed it.
 # The VPS backs up the database, builds the new version beside the running one and switches over; if the new
-# version does not start it goes straight back (deploy/update.sh). Undo later there with: sudo geargrid-rollback
-# One-time setup on the VPS: sudo bash /opt/geargrid/src/deploy/enable-github-deploy.sh <VPS IP>, then add the
+# version does not start it goes straight back (deploy/update.sh). Undo later there with: sudo computerplus-rollback
+# One-time setup on the VPS: sudo bash /opt/computerplus/src/deploy/enable-github-deploy.sh <VPS IP>, then add the
 # three secrets it prints to this repository: VPS_HOST, VPS_KNOWN_HOSTS, VPS_SSH_KEY.
 on:
   workflow_dispatch:
@@ -61,6 +61,6 @@ jobs:
           printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
           ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
-            "geargrid-deploy@$VPS_HOST" "deploy $SHA"
+            "computerplus-deploy@$VPS_HOST" "deploy $SHA"
           rm -f ~/.ssh/deploy_key
           echo "Live on the VPS: ${SHA:0:7}" >> "$GITHUB_STEP_SUMMARY"

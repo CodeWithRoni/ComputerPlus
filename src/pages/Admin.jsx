@@ -80,7 +80,7 @@ async function request(token, action, payload = {}) {
   return data.data;
 }
 
-const sessionKey = `geargrid_admin_session:${API_URL}`;
+const sessionKey = `computerplus_admin_session:${API_URL}`;
 // { access_token, refresh_token, expires_at (seconds) }. Older builds stored the bare access token.
 function savedSession() {
   try {

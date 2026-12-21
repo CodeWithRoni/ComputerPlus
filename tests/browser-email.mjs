@@ -49,7 +49,7 @@ await page.waitForURL(/#\/account\/profile/, { timeout: 10000 });
 check('sign in after confirming', true);
 
 // Sign out, then reset the password from the email link.
-await page.evaluate(() => localStorage.removeItem('geargrid_customer_session'));
+await page.evaluate(() => localStorage.removeItem('computerplus_customer_session'));
 await page.goto(base + '/#/account/forgot');
 await page.reload();
 await page.getByPlaceholder('E-Mail').fill(email);

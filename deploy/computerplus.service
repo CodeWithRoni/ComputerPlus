@@ -5,10 +5,10 @@ Wants=postgresql.service
 
 [Service]
 Type=simple
-User=geargrid
-Group=geargrid
-WorkingDirectory=/opt/geargrid/current
-EnvironmentFile=/etc/geargrid/geargrid.env
+User=computerplus
+Group=computerplus
+WorkingDirectory=/opt/computerplus/current
+EnvironmentFile=/etc/computerplus/computerplus.env
 ExecStart=/usr/bin/env node backend/postgres/server.js
 Restart=on-failure
 RestartSec=3

@@ -1,6 +1,6 @@
 # Computer Plus
 
-> Code name and repository: `geargrid`. The server, database, system user and folders on the VPS keep the technical name `geargrid`; customers only see **Computer Plus**.
+> On the VPS everything is named `computerplus`: the service, database, system user, folders (`/opt/computerplus`) and commands (`computerplus-manage`, `computerplus-update`, `computerplus-rollback`).
 
 Independent Bangladesh electronics retail website with an original visual identity, familiar marketplace navigation and **no Karvio ERP connection**.
 
@@ -39,7 +39,7 @@ npm run build
 ```
 For local development with the real API, create a PostgreSQL database, then:
 ```sh
-export DATABASE_URL=postgres://user:pass@127.0.0.1:5432/geargrid STORE_URL=http://127.0.0.1:3001/
+export DATABASE_URL=postgres://user:pass@127.0.0.1:5432/computerplus STORE_URL=http://127.0.0.1:3001/
 node backend/postgres/manage.js migrate
 node backend/postgres/manage.js create-admin
 npm run build && node backend/postgres/server.js   # open http://127.0.0.1:3001/

@@ -2,8 +2,8 @@
 // Supabase Auth client that the storefront uses, so pages work the same on the self-hosted server.
 import { api } from './api';
 
-const storageKey = 'geargrid_customer_session';
-const recoveryKey = 'geargrid_customer_recovery';
+const storageKey = 'computerplus_customer_session';
+const recoveryKey = 'computerplus_customer_recovery';
 const listeners = new Set();
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 const failure = (issue) => ({ message: issue?.message || 'The account service could not be reached. Try again.' });
