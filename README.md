@@ -11,8 +11,6 @@ Every push to `main` and every pull request runs **Test Computer Plus** (`tests/
 
 Run the checks locally: `npm run build && TEST_DATABASE_URL=postgres://user:pass@127.0.0.1:5432/computerplus_test bash tests/run.sh` (the database name must end in `_test`; it is emptied first).
 
-The earlier GitHub Pages + Supabase deployment is no longer updated automatically.
-
 ## Repository structure
 ```
 src/
@@ -30,8 +28,7 @@ supabase/
 android/                 WebView Android app for the storefront
 branding/                Logo and icon pack
 backend/mysql, backend/src  Earlier MySQL and Cloudflare Worker backends (not used in production)
-docs/                    Old GitHub Pages build — do not edit by hand
-.github/workflows/       Test Computer Plus, Deploy to VPS, Android build, GitHub Pages build (manual only)
+.github/workflows/       Test Computer Plus, Deploy to VPS, Android build
 ```
 
 ## Setup
