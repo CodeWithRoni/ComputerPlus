@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Sets up Computer Plus on a fresh Ubuntu 22.04 or 24.04 server. Run as root:
-#   sudo bash setup-ubuntu.sh shop.example.com you@example.com
-# The domain must already point at this server (DNS A record), so HTTPS can be issued.
+# Sets up Computer Plus on an Ubuntu 22.04 or 24.04 server. Run as root:
+#   sudo bash setup-ubuntu.sh computerplus.com.bd you@example.com
+# Works on its own server (installs nginx and gets HTTPS with certbot) and on a server that already
+# runs Caddy, such as the Karvio VPS (adds its own Caddy site; nginx, certbot and the firewall are left alone).
+# The domain should already point at this server (DNS A records for the domain and www).
 # Safe to run again: it keeps the existing database, password and settings.
 set -euo pipefail
 
@@ -10,23 +12,37 @@ CERT_EMAIL="${2:-}"
 REPO="${REPO:-https://github.com/CodeWithRoni/ComputerPlus.git}"
 BRANCH="${BRANCH:-main}"
 HOME_DIR=/opt/geargrid
-APP_DIR="$HOME_DIR/app"
+SRC="$HOME_DIR/src"
 ENV_FILE=/etc/geargrid/geargrid.env
 
 say() { printf '\n==> %s\n' "$*"; }
 die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || die "run this script with sudo"
-[[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || die "usage: sudo bash setup-ubuntu.sh shop.example.com you@example.com"
-[[ "$CERT_EMAIL" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] || die "give an email address for HTTPS certificate notices"
+DOMAIN="$(printf '%s' "$DOMAIN" | tr '[:upper:]' '[:lower:]')"
+[[ "$DOMAIN" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+$ ]] || die "usage: sudo bash setup-ubuntu.sh computerplus.com.bd you@example.com"
 # shellcheck disable=SC1091
 . /etc/os-release
 [ "${ID:-}" = ubuntu ] || die "this script is for Ubuntu (found ${ID:-unknown})"
 
+# Which web server answers on ports 80 and 443?
+if command -v caddy >/dev/null && [ -f /etc/caddy/Caddyfile ]; then
+  WEB=caddy
+  grep -Eq '^[[:space:]]*import[[:space:]]+/etc/caddy/sites/\*' /etc/caddy/Caddyfile \
+    || die "this server runs Caddy, but /etc/caddy/Caddyfile does not load /etc/caddy/sites/*.caddy.
+Update Karvio first (its Caddyfile includes that line from the version that adds it), then run this again."
+else
+  WEB=nginx
+  [[ "$CERT_EMAIL" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] || die "give an email address for HTTPS certificate notices"
+fi
+say "Web server: $WEB"
+
 say "Installing system packages"
-export DEBIAN_FRONTEND=noninteractive
+export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
 apt-get update -y
-apt-get install -y ca-certificates curl gnupg git openssl nginx postgresql ufw certbot python3-certbot-nginx
+apt-get install -y ca-certificates curl gnupg git openssl rsync
+command -v psql >/dev/null || apt-get install -y postgresql
+[ "$WEB" = nginx ] && apt-get install -y nginx ufw certbot python3-certbot-nginx
 
 if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; then
   say "Installing Node.js 22"
@@ -37,6 +53,7 @@ fi
 say "Creating the geargrid system user"
 id geargrid >/dev/null 2>&1 || useradd --system --create-home --home-dir "$HOME_DIR" --shell /usr/sbin/nologin geargrid
 chmod 750 "$HOME_DIR"
+install -d -o geargrid -g geargrid "$HOME_DIR/releases"
 
 say "Preparing PostgreSQL"
 systemctl enable --now postgresql
@@ -53,6 +70,8 @@ if [ ! -f "$ENV_FILE" ]; then
   umask 027
   cat > "$ENV_FILE" <<EOF
 DATABASE_URL=postgres://geargrid:$DB_PASSWORD@127.0.0.1:5432/geargrid
+# A small pool: this server may share PostgreSQL with other apps.
+DATABASE_POOL_SIZE=5
 STORE_URL=https://$DOMAIN/
 HOST=127.0.0.1
 PORT=3001
@@ -62,42 +81,45 @@ TRUST_PROXY=1
 # MAIL_FROM=
 EOF
   umask 022
+  unset DB_PASSWORD
 fi
 chown root:geargrid "$ENV_FILE"
 chmod 640 "$ENV_FILE"
 
 say "Getting the Computer Plus code ($BRANCH)"
-if [ -d "$APP_DIR/.git" ]; then
-  sudo -u geargrid git -C "$APP_DIR" fetch --quiet origin "$BRANCH"
-  sudo -u geargrid git -C "$APP_DIR" checkout --quiet "$BRANCH"
-  sudo -u geargrid git -C "$APP_DIR" merge --ff-only --quiet "origin/$BRANCH"
-else
-  sudo -u geargrid git clone --quiet --branch "$BRANCH" "$REPO" "$APP_DIR"
+if [ ! -d "$SRC/.git" ]; then
+  sudo -u geargrid git clone --quiet --depth 1 --branch "$BRANCH" "$REPO" "$SRC"
 fi
+install -m 755 "$SRC/deploy/update.sh" /usr/local/sbin/geargrid-update
 
-say "Building the storefront and admin panel"
-sudo -u geargrid bash -c "cd '$APP_DIR' && npm ci --no-audit --no-fund && npm run build"
-
-say "Creating the database tables"
-sudo -u geargrid bash -c "set -a; . '$ENV_FILE'; set +a; cd '$APP_DIR' && node backend/postgres/manage.js migrate"
+say "Building and starting Computer Plus"
+/usr/local/sbin/geargrid-update "$BRANCH"
 
 say "Adding the starting categories, brands, filters and draft pages"
-sudo -u geargrid bash -c "set -a; . '$ENV_FILE'; set +a; cd '$APP_DIR' && node backend/postgres/manage.js seed"
+/usr/local/sbin/geargrid-manage seed
 
-say "Starting the geargrid service"
-install -m 644 "$APP_DIR/deploy/geargrid.service" /etc/systemd/system/geargrid.service
-systemctl daemon-reload
-systemctl enable geargrid
-systemctl restart geargrid
-
-say "Configuring nginx for $DOMAIN"
-sed "s/DOMAIN_NAME/$DOMAIN/g" "$APP_DIR/deploy/nginx-geargrid.conf" > /etc/nginx/sites-available/geargrid
-ln -sf /etc/nginx/sites-available/geargrid /etc/nginx/sites-enabled/geargrid
-rm -f /etc/nginx/sites-enabled/default
-CERT_DOMAINS=(-d "$DOMAIN")
-if [[ "$DOMAIN" != www.* ]]; then
-  # Visitors who type www. are sent to the main address.
-  cat >> /etc/nginx/sites-available/geargrid <<NGINX
+if [ "$WEB" = caddy ]; then
+  say "Adding the Caddy site for $DOMAIN"
+  install -d /etc/caddy/sites
+  sed "s/DOMAIN_NAME/$DOMAIN/g" "$SRC/deploy/caddy-computerplus.caddy" > /etc/caddy/sites/computerplus.caddy.new
+  mv /etc/caddy/sites/computerplus.caddy.new /etc/caddy/sites/computerplus.caddy
+  # Karvio's Caddyfile needs its own environment (certificate email) to validate.
+  # shellcheck disable=SC1091
+  if (set -a; [ -f /etc/default/caddy ] && . /etc/default/caddy; set +a; caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1); then
+    systemctl reload caddy || systemctl restart caddy
+  else
+    rm -f /etc/caddy/sites/computerplus.caddy
+    die "Caddy did not accept the new site, so it was removed again. See: caddy validate --config /etc/caddy/Caddyfile"
+  fi
+else
+  say "Configuring nginx for $DOMAIN"
+  sed "s/DOMAIN_NAME/$DOMAIN/g" "$SRC/deploy/nginx-geargrid.conf" > /etc/nginx/sites-available/geargrid
+  ln -sf /etc/nginx/sites-available/geargrid /etc/nginx/sites-enabled/geargrid
+  rm -f /etc/nginx/sites-enabled/default
+  CERT_DOMAINS=(-d "$DOMAIN")
+  if [[ "$DOMAIN" != www.* ]]; then
+    # Visitors who type www. are sent to the main address.
+    cat >> /etc/nginx/sites-available/geargrid <<NGINX
 
 server {
     listen 80;
@@ -106,43 +128,38 @@ server {
     return 301 https://$DOMAIN\$request_uri;
 }
 NGINX
-  if getent ahosts "www.$DOMAIN" >/dev/null; then
-    CERT_DOMAINS+=(-d "www.$DOMAIN")
-  else
-    say "www.$DOMAIN has no DNS record yet, so HTTPS will cover $DOMAIN only"
+    if getent ahosts "www.$DOMAIN" >/dev/null; then
+      CERT_DOMAINS+=(-d "www.$DOMAIN")
+    else
+      say "www.$DOMAIN has no DNS record yet, so HTTPS will cover $DOMAIN only"
+    fi
   fi
+  nginx -t
+  systemctl reload nginx
+
+  say "Opening the firewall for SSH, HTTP and HTTPS"
+  ufw allow OpenSSH >/dev/null
+  ufw allow 'Nginx Full' >/dev/null
+  ufw --force enable >/dev/null
+
+  say "Requesting the HTTPS certificate"
+  certbot --nginx --non-interactive --agree-tos --redirect -m "$CERT_EMAIL" "${CERT_DOMAINS[@]}" \
+    || say "HTTPS could not be set up yet. Check that $DOMAIN points at this server, then run: sudo certbot --nginx ${CERT_DOMAINS[*]}"
 fi
-nginx -t
-systemctl reload nginx
 
-say "Opening the firewall for SSH, HTTP and HTTPS"
-ufw allow OpenSSH >/dev/null
-ufw allow 'Nginx Full' >/dev/null
-ufw --force enable >/dev/null
-
-say "Requesting the HTTPS certificate"
-certbot --nginx --non-interactive --agree-tos --redirect -m "$CERT_EMAIL" "${CERT_DOMAINS[@]}" \
-  || say "HTTPS could not be set up yet. Check that $DOMAIN points at this server, then run: sudo certbot --nginx ${CERT_DOMAINS[*]}"
-
-say "Scheduling a daily database backup (kept for 14 days)"
-install -m 755 "$APP_DIR/deploy/backup.sh" /usr/local/sbin/geargrid-backup
+say "Scheduling a daily database backup at 03:30 (kept for 14 days)"
 echo '30 3 * * * root /usr/local/sbin/geargrid-backup' > /etc/cron.d/geargrid-backup
-
-say "Checking the store"
-for _ in 1 2 3 4 5; do
-  if curl -fsS http://127.0.0.1:3001/health >/dev/null; then break; fi
-  sleep 2
-done
-curl -fsS http://127.0.0.1:3001/health >/dev/null || die "the store did not start. See: journalctl -u geargrid -n 50"
 
 cat <<EOF
 
 Computer Plus is running at https://$DOMAIN/
 
 Next: create your administrator account (you will be asked for a username, email and password):
-  sudo -u geargrid bash -c "set -a; . $ENV_FILE; set +a; cd $APP_DIR && node backend/postgres/manage.js create-admin"
+  sudo geargrid-manage create-admin
 
 Then sign in at https://$DOMAIN/admin.html
-Logs: journalctl -u geargrid -f
-Update later: sudo bash $APP_DIR/deploy/update.sh
+Logs:      journalctl -u geargrid -f
+Update:    sudo geargrid-update            (newest main)  or  sudo geargrid-update <commit>
+Undo:      sudo geargrid-rollback          (back to the previous version)
+GitHub:    sudo bash $SRC/deploy/enable-github-deploy.sh <this server's IP>
 EOF

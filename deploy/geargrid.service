@@ -7,11 +7,14 @@ Wants=postgresql.service
 Type=simple
 User=geargrid
 Group=geargrid
-WorkingDirectory=/opt/geargrid/app
+WorkingDirectory=/opt/geargrid/current
 EnvironmentFile=/etc/geargrid/geargrid.env
 ExecStart=/usr/bin/env node backend/postgres/server.js
 Restart=on-failure
 RestartSec=3
+# Small memory limits: the server may be shared with Karvio and PostgreSQL.
+Environment=NODE_OPTIONS=--max-old-space-size=256
+MemoryMax=450M
 # The app only reads its own files and talks to PostgreSQL over the network.
 NoNewPrivileges=true
 PrivateTmp=true
