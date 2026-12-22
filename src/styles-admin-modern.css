@@ -596,3 +596,5 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid #cbd5e1; border
 .profit-line.gain { color: #15803d; }
 .profit-line.even { color: #b45309; }
 .profit-line.loss { color: #dc2626; }
+.coupon-code-input { display: flex; gap: 8px; }
+.coupon-code-input input { flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; text-transform: uppercase; }

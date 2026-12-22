@@ -3,6 +3,7 @@ import { useShop, cartLines } from '../lib/store';
 import { money } from '../lib/format';
 import { Photo, Stepper, Empty, CartIcon } from '../components/ui';
 import { isOffer, saving } from '../lib/pcBuilder';
+import PromoBox, { useQuote } from '../components/PromoBox';
 
 // Products that go well with what is in the cart: same department but another kind of item first
 // (a mouse for a keyboard), then the same kind, the same brand and current offers.
@@ -19,7 +20,7 @@ function suggestionsFor(lines, products) {
     if (isOffer(p)) score += 1.5;
     score += Math.min(Number(p.reviews || 0), 10) / 10;
     return [score, p];
-  }).filter(([score]) => score > 0).sort((a, b) => b[0] - a[0]).slice(0, 6).map(([, p]) => p);
+  }).sort((a, b) => b[0] - a[0]).slice(0, 6).map(([, p]) => p); // when few match, offers and popular items fill the rest
 }
 
 function CartSuggestions({ lines, catalog }) {
@@ -45,17 +46,25 @@ function CartSuggestions({ lines, catalog }) {
 }
 
 export default function Cart() {
-  const { catalog, cart, setQty, remove } = useShop();
+  const { catalog, cart, setQty, remove, clearCart } = useShop();
   const navigate = useNavigate();
   const { shop } = catalog;
   const lines = cartLines(cart, catalog);
-  if (!lines.length) return <Empty title="Your cart is empty"><Link className="btn btn-primary" to="/products">Start shopping</Link></Empty>;
   const ok = lines.filter((l) => l.product && l.product.in_stock);
   const subtotal = ok.reduce((s, l) => s + l.qty * l.product.price, 0);
   const blocked = lines.some((l) => !l.product || !l.product.in_stock);
+  const quote = useQuote(ok.map((l) => ({ product_id: l.product_id, qty: l.qty })), 'inside');
+  const discount = quote.priced?.discount || 0;
+  if (!lines.length) return <Empty title="Your cart is empty"><Link className="btn btn-primary" to="/products">Start shopping</Link></Empty>;
   return (
     <>
-      <div className="page-title"><h1>Cart</h1><Link className="link" to="/products">Continue shopping</Link></div>
+      <div className="page-title cart-title"><h1>Cart <small>{lines.length} item{lines.length === 1 ? '' : 's'}</small></h1>
+        <div className="cart-title-actions">
+          <button type="button" className="btn cart-clear" onClick={() => { if (window.confirm('Remove all products from your cart?')) clearCart(); }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+            Clear cart</button>
+          <Link className="link" to="/products">Continue shopping</Link>
+        </div></div>
       <div className="two-col">
         <div className="cart-main">
         <div className="card">
@@ -83,7 +92,9 @@ export default function Cart() {
           <h2>Order summary</h2>
           <div className="sum-row"><span>Items ({ok.length})</span><b>{money(subtotal, shop.currency)}</b></div>
           <div className="sum-row muted"><span>Delivery</span><span>from {money(shop.delivery.inside, shop.currency)}</span></div>
-          <div className="sum-row total"><span>Total</span><span>{money(subtotal, shop.currency)}+</span></div>
+          {discount > 0 && <div className="sum-row promo-discount"><span>Promo {quote.coupon}</span><b>−{money(discount, shop.currency)}</b></div>}
+          <div className="sum-row total"><span>Total</span><span>{money(subtotal - discount, shop.currency)}+</span></div>
+          <PromoBox quote={quote} currency={shop.currency} />
           <button type="button" className="btn btn-primary btn-lg btn-block" disabled={blocked || !ok.length} onClick={() => navigate('/checkout')}>Checkout</button>
           {blocked && <small className="muted">Remove the items that are not available to continue.</small>}
           <small className="muted">Prices and stock are checked again when you place the order.</small>

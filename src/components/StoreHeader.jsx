@@ -121,16 +121,18 @@ export default function StoreHeader({ settings, name, departments, q, setQ, sear
         </Link>}
       </div>
       <Link to="/pc-builder" className="retail-builder-link">PC Builder</Link>
-      {toggleTheme && <button type="button" className="icon-btn retail-theme-toggle" onClick={toggleTheme}
-        aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
-        <RetailIcon name={theme === 'dark' ? 'sun' : 'moon'} size={20} />
-      </button>}
-      <Link to="/compare" className="icon-btn retail-top-compare" aria-label={`Compare, ${comparing} product${comparing === 1 ? '' : 's'}`}>
-        <RetailIcon name="compare" size={21} /><span className="cart-count" data-empty={comparing === 0} aria-hidden="true">{comparing}</span>
-      </Link>
-      <Link to="/cart" className="icon-btn retail-top-cart" aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}>
-        <CartIcon /><span key={count} className="cart-count" data-empty={count === 0} aria-hidden="true">{count > 99 ? '99+' : count}</span>
-      </Link>
+      <div className="retail-dock">
+        {toggleTheme && <button type="button" className="icon-btn retail-theme-toggle" data-tip={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={toggleTheme}
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
+          <RetailIcon name={theme === 'dark' ? 'sun' : 'moon'} size={20} />
+        </button>}
+        <Link to="/compare" className="icon-btn retail-top-compare" data-tip="Compare" aria-label={`Compare, ${comparing} product${comparing === 1 ? '' : 's'}`}>
+          <RetailIcon name="compare" size={21} /><span className="cart-count" data-empty={comparing === 0} aria-hidden="true">{comparing}</span>
+        </Link>
+        <Link to="/cart" className="icon-btn retail-top-cart" data-tip="Cart" aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}>
+          <CartIcon /><span key={count} className="cart-count" data-empty={count === 0} aria-hidden="true">{count > 99 ? '99+' : count}</span>
+        </Link>
+      </div>
     </div>
     {menuOpen && <button type="button" className="retail-drawer-backdrop" aria-label="Close categories" tabIndex={-1} onClick={closeMenu} />}
     <nav id="store-categories" className={`retail-nav ${menuOpen ? 'menu-open' : ''}`} aria-label="Product categories" data-dismissed={dismissed} onPointerMove={() => dismissed && setDismissed(false)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDismissed(false); }}>

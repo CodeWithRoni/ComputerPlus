@@ -48,7 +48,7 @@ function AdminRecords({ tab, rows, submit, disabled }) {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState('');
   const [statuses, fields] = formDefinitions[tab];
-  const defaults = { status: statuses[0], channel: 'Email' };
+  const defaults = { status: tab === 'coupons' ? 'Active' : statuses[0], channel: 'Email' };
   const word = singular[tab] || 'record';
   const close = () => { setEditing(null); setOpen(false); };
   const shown = rows.filter((row) => !filter || [row.data.title, row.data.reference, row.data.slug].some((v) => String(v || '').toLowerCase().includes(filter.toLowerCase())));
@@ -66,6 +66,15 @@ function AdminRecords({ tab, rows, submit, disabled }) {
         <div className="console-settings-grid">
           {fields.map(([name, label, type]) => <label className={`field${name === 'notes' ? ' console-wide' : ''}`} key={name}><span>{label}</span>
             {name === 'notes' ? <textarea name={name} rows={name === 'notes' && ['pages', 'articles'].includes(tab) ? 12 : 5} maxLength={5000} defaultValue={editing?.data[name]} />
+              : tab === 'coupons' && name === 'title' ? <span className="coupon-code-input">
+                <input name={name} required maxLength={32} pattern="[A-Za-z0-9-]{3,32}" title="3 to 32 letters, numbers or dashes" placeholder="e.g. SAVE10"
+                  defaultValue={editing?.data[name]} onInput={(event) => { event.currentTarget.value = event.currentTarget.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''); }} />
+                <button type="button" className="btn" onClick={(event) => {
+                  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                  const random = Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => letters[n % letters.length]).join('');
+                  event.currentTarget.previousElementSibling.value = `CP-${random}`;
+                }}>✦ Generate</button>
+              </span>
               : name === 'channel' ? <select name={name} defaultValue={editing?.data[name] || defaults.channel}><option>Email</option><option>SMS</option></select>
                 : <input name={name} type={type || 'text'} step={type === 'number' ? '0.01' : undefined} min={type === 'number' ? 0 : undefined}
                   maxLength={160} required={name !== 'reference' || tab === 'returns'} defaultValue={editing?.data[name]} />}
