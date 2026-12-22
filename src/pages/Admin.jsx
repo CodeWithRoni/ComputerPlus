@@ -6,8 +6,8 @@ import { API_URL } from '../config';
 import { useShop } from '../lib/store';
 import { money, fdatetime } from '../lib/format';
 import { paymentMethod, paymentState } from '../lib/adminLabels';
-import { ImageField, StoreSettings } from './AdminStore';
-import { imageSpecs } from '../lib/imageSpecs';
+import { StoreSettings } from './AdminStore';
+import ProductImages from './AdminProductImages';
 import AdminFooter from './AdminFooter';
 import AdminNavigation, { adminPageGroup, adminPageTitles } from './AdminNavigation';
 import AdminWorkspace from './AdminWorkspace';
@@ -238,17 +238,7 @@ function ProductEditor({ product, groups, brands, attributes = [], upload, exist
                 <small className="muted">A blank line starts a new paragraph, "## " a heading and "- " a bullet point. {plainText(product.description).length} characters.</small></label>
             </section>
 
-            <section className="editor-card">
-              <h3>Images</h3>
-              <ImageField label="Main image" spec={imageSpecs.product} value={product.image} onChange={(value) => onChange('image', value)} upload={upload} busy={busy} />
-              <div className="console-gallery">
-                {(product.gallery || []).map((link, index) => <div key={index} className="console-gallery-row">
-                  <ImageField label={`Picture ${index + 2}`} spec={imageSpecs.gallery} compact value={link} onChange={(value) => onChange('gallery', product.gallery.map((old, i) => i === index ? value : old))} upload={upload} busy={busy} />
-                  <button type="button" className="btn btn-sm" onClick={() => onChange('gallery', product.gallery.filter((_, i) => i !== index))} aria-label={`Remove picture ${index + 2}`}>Remove</button>
-                </div>)}
-                {(product.gallery || []).length < 8 && <button type="button" className="btn btn-sm" onClick={() => onChange('gallery', [...(product.gallery || []), ''])}>+ Add another picture</button>}
-              </div>
-            </section>
+            <ProductImages image={product.image} gallery={product.gallery || []} onChange={onChange} upload={upload} busy={busy} />
 
             <ProductAttributes attributes={attributes} selected={product.attribute_value_ids || []} busy={busy} change={(ids) => onChange('attribute_value_ids', ids)} />
 

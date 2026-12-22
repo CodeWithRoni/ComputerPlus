@@ -4,11 +4,11 @@ const square = 'Square (1 : 1)';
 
 export const imageSpecs = {
   product: {
-    title: 'Product main picture', width: 1000, height: 1000, shape: square, formats: 'JPG, WebP or PNG', weight: 'best under 300 KB',
+    title: 'Product main picture', width: 500, height: 500, shape: square, formats: 'JPG, WebP or PNG', weight: 'best under 150 KB',
     note: 'Product in the middle of a plain white background, filling about 80% of the frame. Used on product cards, the product page, zoom and Google results.',
   },
   gallery: {
-    title: 'Extra product pictures', width: 1000, height: 1000, shape: square, formats: 'JPG, WebP or PNG', weight: 'best under 300 KB',
+    title: 'Extra product pictures', width: 500, height: 500, shape: square, formats: 'JPG, WebP or PNG', weight: 'best under 150 KB',
     note: 'Other angles, ports, box contents. Use the same size as the main picture so the thumbnails line up.',
   },
   header_logo: {
@@ -50,6 +50,6 @@ export function checkImage(spec, width, height) {
   const off = Math.abs(width / height - want) / want;
   const text = `Your picture: ${width} × ${height} px`;
   if (off > 0.08) return { ok: false, text: `${text} — a different shape, so it will be cut or show empty space. Use ${spec.width} × ${spec.height} px.` };
-  if (width < spec.width * 0.6) return { ok: false, text: `${text} — smaller than recommended, it may look blurry.` };
+  if (width < spec.width * 0.8) return { ok: false, text: `${text} — smaller than recommended, it may look blurry.` };
   return { ok: true, text: `${text} — good fit.` };
 }
