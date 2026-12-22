@@ -13,6 +13,7 @@ import { pool, query } from './db.js';
 import { storeData, placed } from './store.js';
 import { createNotifier } from './notify.js';
 import { messagingConfig, messagingView, saveMessaging, testMessaging } from './messaging.js';
+import { abandonPayment, confirmPayment, onlinePayment, saveSslcommerz, sslcommerzView, startPayment } from './payments.js';
 import { workspace, publishedContent, publishedList } from './workspace.js';
 import { askQuestion, feedbackAdmin, productFeedback, saveReview } from './feedback.js';
 import { commerceAdmin } from './commerce.js';
@@ -34,6 +35,8 @@ const notifier = createNotifier(config);
 // Order messages go out after the answer, so checkout and the admin panel never wait for them.
 async function storeWithMessages(action, payload, customerId) {
   const result = await storeData(action, payload, customerId);
+  // An order paid online is announced once the payment is confirmed (see /pay/sslcommerz below).
+  if (action === 'place_order' && payload.payment === 'online') return result;
   if (result?.[placed]) setImmediate(() => notifier.orderStep(result.order_no, action === 'place_order' ? 'new' : result.status));
   return result;
 }
@@ -44,6 +47,7 @@ const handle = createHandler(config, storeWithMessages, auth, consoleData, async
   return { url: new URL('/media/' + id, origin).href };
 }, {
   workspace, publishedContent, publishedList, commerceAdmin,
+  payments: { online: onlinePayment, start: (payload) => startPayment(payload, config), view: sslcommerzView, save: saveSslcommerz },
   messaging: { view: () => messagingView(config), save: (payload) => saveMessaging(payload, config), test: (payload) => testMessaging(payload, config) },
   feedback: { product: productFeedback, review: saveReview, ask: askQuestion, admin: feedbackAdmin },
 });
@@ -61,14 +65,14 @@ function clientAddress(req) {
   return typeof forwarded === 'string' && forwarded.length <= 45 ? forwarded : req.socket.remoteAddress;
 }
 
-function rateLimited(address) {
+function rateLimited(address, limit = 30) {
   let entry = attempts.get(address);
   if (!entry || entry.until <= Date.now()) {
     if (attempts.size >= 10000 && !entry) return true;
     entry = { count: 0, until: Date.now() + windowMs };
     attempts.set(address, entry);
   }
-  return ++entry.count > 30;
+  return ++entry.count > limit;
 }
 
 function failure(res, status, error) {
@@ -126,6 +130,34 @@ const server = createServer(async (req, res) => {
         'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
       return res.end(req.method === 'HEAD' ? undefined : file.content);
     }
+    // SSLCommerz sends the customer back here (a form POST from its payment page) and calls /ipn from its
+    // servers. Every payment is checked with SSLCommerz's validation API before the order is marked paid.
+    const pay = /^\/pay\/sslcommerz\/(success|fail|cancel|ipn)$/.exec(path);
+    if (pay) {
+      if (req.method !== 'POST') { res.writeHead(303, { Location: '/' }); return res.end(); }
+      // The IPN comes from SSLCommerz's own servers, so only customers' returns are limited.
+      if (pay[1] !== 'ipn' && rateLimited('pay:' + clientAddress(req), 60)) return failure(res, 429, 'Too many requests');
+      const chunks = [];
+      let length = 0;
+      for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+        length += chunk.length;
+        if (length > 64 * 1024) return failure(res, 413, 'Request is too large');
+        chunks.push(chunk);
+      }
+      const fields = Object.fromEntries(new URLSearchParams(Buffer.concat(chunks).toString('utf8')));
+      const step = pay[1];
+      let order_no = null, outcome = step === 'cancel' ? 'cancelled' : 'failed';
+      if (step === 'success' || step === 'ipn' || fields.status === 'VALID') {
+        const result = await confirmPayment(fields, config);
+        order_no = result.order_no;
+        if (result.paid) outcome = 'paid';
+        if (result.newlyPaid) setImmediate(() => notifier.orderStep(result.order_no, 'new'));
+      }
+      if (outcome !== 'paid' && step !== 'ipn') order_no = await abandonPayment(fields, step) || order_no;
+      if (step === 'ipn') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end(outcome === 'paid' ? 'OK' : 'NOT VALID'); }
+      res.writeHead(303, { Location: order_no ? `/done/${encodeURIComponent(order_no)}?payment=${outcome}` : '/' });
+      return res.end();
+    }
     if (path === '/health' && req.method === 'GET') {
       const [settings] = await query(pool, 'select singleton from store_settings where singleton = 1');
       if (!settings) return failure(res, 503, 'Database initialization required');
@@ -170,6 +202,8 @@ const server = createServer(async (req, res) => {
         if (['admin.sign_in', 'customer.sign_in', 'customer.register', 'customer.forgot', 'customer.callback', 'customer.update'].includes(action)
           && rateLimited(clientAddress(req))) return failure(res, 429, 'Too many attempts. Try again shortly.');
         // Reviews and questions have their own allowance, so they never lock anyone out of signing in.
+        if (action === 'shop.payment.start' && rateLimited('paystart:' + clientAddress(req)))
+          return failure(res, 429, 'Too many attempts. Try again shortly.');
         if (['customer.review.save', 'customer.question.ask'].includes(action) && rateLimited('feedback:' + clientAddress(req)))
           return failure(res, 429, 'Too many submissions. Try again shortly.');
       }

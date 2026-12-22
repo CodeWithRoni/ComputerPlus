@@ -99,6 +99,7 @@ export function MediaLibrary({ products, settings, upload, busy }) {
 export function OrderPreview({ order, close, statuses, updateStatus, busy, call, onShipmentSaved }) {
   const [details, setDetails] = useState(null);
   const [messages, setMessages] = useState(null);
+  const [payments, setPayments] = useState(null);
   const [error, setError] = useState('');
   const dialog = useRef(null);
   useEffect(() => {
@@ -113,6 +114,7 @@ export function OrderPreview({ order, close, statuses, updateStatus, busy, call,
     // Load again after a status change: new messages may have gone out.
     const timer = setTimeout(() => call('messages', { order_no: order.order_no })
       .then((rows) => { if (active) setMessages(rows); }).catch(() => { if (active) setMessages([]); }), 1500);
+    if (order.payment === 'online') call('payments', { order_no: order.order_no }).then((rows) => { if (active) setPayments(rows); }).catch(() => {});
     return () => { active = false; clearTimeout(timer); };
   }, [order, call]);
   return <dialog ref={dialog} className="console-order-drawer" aria-labelledby="order-preview-title" onClose={close}>
@@ -136,6 +138,13 @@ export function OrderPreview({ order, close, statuses, updateStatus, busy, call,
         <ul>{details.items.map((item, index) => <li key={index}>{item.name} × {item.qty}</li>)}</ul>
         <h3>Status timeline</h3>
         <ol>{details.log.map(({ status, at }, index) => <li key={index}>{statuses[status] || status} · {fdatetime(at)}</li>)}</ol>
+      </>}
+      {payments && <>
+        <h3>Online payment attempts</h3>
+        {payments.length ? <ul className="console-messages">{payments.map((p) => <li key={p.tran_id} className={p.status === 'paid' ? 'ok' : p.status === 'started' ? '' : 'bad'}>
+          {p.tran_id} · {money(p.amount, 'BDT')} · {p.status}{p.card_type ? ` · ${p.card_type}` : ''}{p.bank_tran_id ? ` · bank ref ${p.bank_tran_id}` : ''}
+          {p.risk ? ' · ⚠ risky, check before sending' : ''}{p.detail ? ` · ${p.detail}` : ''} · {fdatetime(p.updated_at)}
+        </li>)}</ul> : <p className="muted">The customer has not opened the payment page yet.</p>}
       </>}
       {messages && <>
         <h3>Messages to the customer</h3>

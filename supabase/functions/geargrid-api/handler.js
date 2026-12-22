@@ -46,7 +46,8 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
     }));
     const storefrontSettings = { ...settings };
     delete storefrontSettings.registration_email;
-    return { shop: configuredShop(settings), products, groups, brands, attributes, pages, articles: articles.slice(0, 3), settings: storefrontSettings };
+    const shop = { ...configuredShop(settings), online: Boolean(extensions?.payments && await extensions.payments.online()) };
+    return { shop, products, groups, brands, attributes, pages, articles: articles.slice(0, 3), settings: storefrontSettings };
   }
 
   async function createOrder(payload, customerId, preview = false) {
@@ -61,7 +62,8 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
       throw new Error('Invalid cart');
     const { settings } = await consoleData('snapshot');
     const shop = configuredShop(settings);
-    if (!preview && payload.payment !== 'cod' && !(payload.payment === 'bkash' && shop.bkash.enabled))
+    const online = payload.payment === 'online' && Boolean(extensions?.payments && await extensions.payments.online());
+    if (!preview && payload.payment !== 'cod' && !online && !(payload.payment === 'bkash' && shop.bkash.enabled))
       throw new Error('Invalid payment method');
     const clientRef = String(payload.client_ref || '');
     if (!preview && !/^[\w-]{8,100}$/.test(clientRef)) throw new Error('Invalid checkout reference');
@@ -148,6 +150,8 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
       case 'admin.dashboard': return db('admin_dashboard');
       case 'admin.orders': return db('admin_orders');
       // Email and SMS gateway settings: the main administrator only (staff roles are refused above).
+      case 'admin.payments.sslcommerz.get': return extensions.payments.view();
+      case 'admin.payments.sslcommerz.save': return extensions.payments.save(payload);
       case 'admin.messaging.get': return extensions.messaging.view();
       case 'admin.messaging.save': return extensions.messaging.save(payload);
       case 'admin.messaging.test': return extensions.messaging.test(payload);
@@ -242,6 +246,8 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
         return ok(await db('customer_orders', { p_customer_id: customerId, p_page: page }));
       }
       if (action === 'shop.order.quote' && extensions) return ok(await createOrder(payload, null, true));
+      if (action === 'shop.payment.start' && extensions?.payments)
+        return ok(await extensions.payments.start({ order_no: String(payload.order_no || ''), phone: phoneNorm(payload.phone) }));
       if (action === 'shop.order.create') {
         if (env.DATABASE_READ_ONLY === '1') return fail('Checkout is temporarily unavailable', 503);
         const header = request.headers.get('Authorization');
@@ -264,9 +270,9 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
         const operation = action.startsWith('admin.workspace.') ? action.slice('admin.workspace.'.length) : null;
         const commerceOperation = action.startsWith('admin.commerce.') ? action.slice('admin.commerce.'.length) : null;
         const staffActions = {
-          orders: ['admin.order.status', 'admin.commerce.shipment', 'admin.commerce.saveShipment', 'admin.commerce.messages'],
+          orders: ['admin.order.status', 'admin.commerce.shipment', 'admin.commerce.saveShipment', 'admin.commerce.messages', 'admin.commerce.payments'],
           inventory: ['admin.product.upsert', 'admin.commerce.inventoryHistory', 'admin.commerce.purchaseCosts', 'admin.commerce.saveInventory'],
-          finance: ['admin.commerce.sales', 'admin.commerce.shipment'],
+          finance: ['admin.commerce.sales', 'admin.commerce.shipment', 'admin.commerce.payments'],
         };
         const safeList = operation === 'list' && !['adminUsers', 'activity'].includes(payload.section);
         if (!readonly && !safeList && identity.role !== 'admin' && !staffActions[identity.role]?.includes(action)) return fail('Administrator access required', 403);

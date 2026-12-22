@@ -105,3 +105,7 @@
   .pdp-info .buy .btn-lg { flex: 1 1 40%; }
   .pdp-info h1 { font-size: 20px; }
 }
+
+/* ---- Online payment ---- */
+.paynow { display: grid; justify-items: center; gap: 6px; }
+.okbox .tick.tick-wait { background: #fff4e5; color: #b45309; }

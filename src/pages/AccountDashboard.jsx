@@ -1,3 +1,4 @@
+import { paymentLabel } from '../components/PayNow';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, useParams } from 'react-router-dom';
 import { RetailIcon } from '../components/retail';
@@ -153,10 +154,6 @@ function OrderHistory({ data, currency, setPage, payments = false }) {
   </>;
 }
 
-function paymentLabel(order) {
-  if (order.payment !== 'bkash') return 'Cash on delivery';
-  return `bKash · ${order.payment_status === 'verified' ? 'Verified' : order.payment_status === 'invalid' ? 'Not verified' : 'Pending verification'}`;
-}
 
 function useAccountSave() {
   const [busy, setBusy] = useState(false);

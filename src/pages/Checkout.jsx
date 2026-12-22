@@ -5,6 +5,7 @@ import { api, newRef } from '../lib/api';
 import { customerAuth } from '../lib/customerAuth';
 import { money, qty as fqty, bdPhone } from '../lib/format';
 import { Empty } from '../components/ui';
+import { startOnlinePayment } from '../components/PayNow';
 
 const SAVED = 'electronics_shop_customer'; // name / phone / address remembered on this device for the next order
 const readSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED)) || {}; } catch { return {}; } };
@@ -22,7 +23,7 @@ export default function Checkout({ session }) {
   const saved = !session ? readSaved() : addresses[0] ? deliveryFields(addresses[0]) : {
     name: [profile?.first_name, profile?.last_name].filter(Boolean).join(' '), phone: profile?.phone,
   };
-  const [f, setF] = useState({ name: saved.name || '', phone: saved.phone || '', address: saved.address || '', area: saved.area || 'inside', note: '', payment: shop.cod ? 'cod' : 'bkash', bkash_sender: '', bkash_trx: '', company: '' });
+  const [f, setF] = useState({ name: saved.name || '', phone: saved.phone || '', address: saved.address || '', area: saved.area || 'inside', note: '', payment: shop.cod ? 'cod' : shop.online ? 'online' : 'bkash', bkash_sender: '', bkash_trx: '', company: '' });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState('');
@@ -96,6 +97,11 @@ export default function Checkout({ session }) {
       try { sessionStorage.setItem(`electronics_order_${r.order_no}`, JSON.stringify({ ...r, phone: bdPhone(f.phone), lines: lines.map((l) => ({ name: l.product.name, qty: l.qty, unit: l.product.unit, total: l.qty * l.product.price })) })); } catch { /* fine */ }
       clearCart();
       load();
+      if (f.payment === 'online') {
+        // The order is saved; now the customer pays on SSLCommerz's page and comes back to /done.
+        try { await startOnlinePayment(r.order_no, bdPhone(f.phone)); return; }
+        catch { navigate(`/done/${r.order_no}?payment=failed`, { replace: true }); return; }
+      }
       navigate(`/done/${r.order_no}`, { replace: true });
     } catch (e) {
       setFail(e.message);
@@ -143,6 +149,7 @@ export default function Checkout({ session }) {
             <h2 style={{ marginBottom: 14 }}>Payment</h2>
             <div className="choices">
               {shop.cod && <label className={`choice ${f.payment === 'cod' ? 'on' : ''}`}><input type="radio" name="pay" checked={f.payment === 'cod'} onChange={pick('payment', 'cod')} /><span><b>Cash on delivery</b><small>Pay when you receive the product</small></span></label>}
+              {shop.online && <label className={`choice ${f.payment === 'online' ? 'on' : ''}`}><input type="radio" name="pay" checked={f.payment === 'online'} onChange={pick('payment', 'online')} /><span><b>Pay online</b><small>Card, bKash, Nagad, Rocket or internet banking (SSLCommerz)</small></span></label>}
               {shop.bkash.enabled && <label className={`choice ${f.payment === 'bkash' ? 'on' : ''}`}><input type="radio" name="pay" checked={f.payment === 'bkash'} onChange={pick('payment', 'bkash')} /><span><b>bKash</b><small>Pay now with bKash, then write the Transaction ID</small></span></label>}
             </div>
             {f.payment === 'bkash' && (
@@ -181,7 +188,7 @@ export default function Checkout({ session }) {
             </div>}
           {couponError && <small className="err" role="alert">{couponError}</small>}
           {fail && <div className="errbox" role="alert">{fail}</div>}
-          <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy}>{busy ? <><span className="spin" aria-hidden="true" /> Placing order…</> : `Place order — ${money(total, shop.currency)}`}</button>
+          <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy}>{busy ? <><span className="spin" aria-hidden="true" /> Placing order…</> : f.payment === 'online' ? `Place order and pay — ${money(total, shop.currency)}` : `Place order — ${money(total, shop.currency)}`}</button>
           <small className="muted">The shop will call you to confirm. {f.payment === 'cod' ? 'Pay in cash when the product arrives.' : ''}</small>
         </aside>
       </div>

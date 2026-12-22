@@ -146,6 +146,23 @@ SMS চালু থাকলে customer প্রতিটা বেছে ন
 
 পুরনো উপায়ও এখনো কাজ করে: `/etc/computerplus/computerplus.env`-এ `SMTP_URL`, `MAIL_FROM`, `SMS_URL` ইত্যাদি লেখা (`deploy/computerplus.env.example` দেখুন)। Admin panel-এ একবার save করলে তখন থেকে panel-এর settings-ই চলে।
 
+### Online payment (SSLCommerz)
+
+Admin → **Settings → Payment Gateways**-এর উপরে "SSLCommerz online payment" অংশ আছে।
+
+1. প্রথমে **Sandbox** mode-এ sandbox-এর store ID আর password দিন। Sandbox account খোলা যায় https://sandbox-gw.sslcommerz.com/register থেকে। তারপর "Online payment on" চালু করে save করুন।
+2. Checkout-এ "Pay online" দেখাবে। একটা test order করে sandbox-এর test card বা bKash দিয়ে পরীক্ষা করুন।
+3. সব ঠিক থাকলে mode **Live** করে আসল store ID আর password দিন।
+4. SSLCommerz merchant panel-এ (My Store → IPN Settings) IPN address দিন: `https://computerplus.com.bd/pay/sslcommerz/ipn`
+
+কীভাবে কাজ করে:
+- Order আগে unpaid হিসেবে save হয়, তারপর customer SSLCommerz-এর পেজে গিয়ে টাকা দেয়।
+- ফিরে আসার পর সার্ভার SSLCommerz-এর validation API দিয়ে মিলিয়ে দেখে: লেনদেন আসল কিনা, টাকার পরিমাণ order-এর মোটের সমান কিনা, আর currency BDT কিনা। সব মিললে তবেই order "paid" হয়।
+- টাকা না দিলে বা cancel করলে order থেকে যায়। Customer "Try the payment again" বা Track পেজের "Pay now" দিয়ে আবার দিতে পারে।
+- নতুন order-এর SMS/email online order-এর ক্ষেত্রে টাকা পাওয়ার পর যায়।
+- Admin → Orders-এ order খুললে প্রতিটা payment চেষ্টা দেখায়: card বা wallet-এর ধরন, bank ref, আর SSLCommerz "risky" বললে ⚠ চিহ্ন। Risky payment হলে পণ্য পাঠানোর আগে customer-কে ফোন করে নিশ্চিত হয়ে নিন।
+- টাকা না দেওয়া online order-এর stock আটকে থাকে। দরকার না হলে admin থেকে cancel করে দিন।
+
 ## ৭. দোকান সাজানো (admin panel)
 
 - **Settings**: দোকানের নাম, লোগো, low-stock সীমা। **Delivery Zones**, **Payment Gateways**: delivery charge, bKash

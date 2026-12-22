@@ -10,6 +10,7 @@ import AdminFooter from './AdminFooter';
 import AdminNavigation, { adminPageTitles } from './AdminNavigation';
 import AdminWorkspace from './AdminWorkspace';
 import AdminMessaging from './AdminMessaging';
+import AdminSslcommerz from './AdminSslcommerz';
 import AdminUtilities from './AdminUtilities';
 import AdminOverview from './AdminOverview';
 import { CommerceReports, InventoryEditor } from './AdminCommerce';
@@ -539,7 +540,7 @@ export default function Admin() {
       {notice && <p className="console-notice" role="status">{notice}</p>}
 
       {workspacePage ? <AdminWorkspace key={tab} tab={tab} token={token} request={request} />
-        : ['ledger', 'gateways', 'shipping', 'cache'].includes(tab) ? <AdminUtilities key={tab} tab={tab} orders={orders} busy={busy} save={(action, draft) => changeStore(action, draft, 'Checkout settings saved')} />
+        : ['ledger', 'gateways', 'shipping', 'cache'].includes(tab) ? <>{tab === 'gateways' && <AdminSslcommerz call={adminCall} />}<AdminUtilities key={tab} tab={tab} orders={orders} busy={busy} save={(action, draft) => changeStore(action, draft, 'Checkout settings saved')} /></>
         : tab === 'overview' ? <AdminOverview Icon={Icon} analytics={analytics} lowStock={lowStock}
           openOrders={(filter = 'all', start = '', end = '') => {
             switchSection('orders'); setOrderFilter(filter); setFrom(start); setTo(end);

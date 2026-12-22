@@ -116,6 +116,23 @@ create table if not exists private_settings (
   updated_at timestamptz not null default now()
 );
 
+-- Online payments (SSLCommerz): one row per attempt to pay an order.
+create table if not exists payment_attempts (
+  tran_id varchar(48) primary key,
+  order_no varchar(32) not null references orders(order_no) on delete cascade,
+  amount numeric(18, 2) not null,
+  status varchar(16) not null default 'started' check (status in ('started', 'paid', 'failed', 'cancelled')),
+  session_key varchar(100) not null default '',
+  val_id varchar(100) not null default '',
+  bank_tran_id varchar(100) not null default '',
+  card_type varchar(60) not null default '',
+  risk boolean not null default false,
+  detail varchar(200) not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists payment_attempts_order on payment_attempts (order_no, created_at);
+
 -- Every order email and SMS attempt, shown on the order in the admin panel.
 create table if not exists order_notifications (
   id bigserial primary key,

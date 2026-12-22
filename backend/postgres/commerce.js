@@ -1,3 +1,4 @@
+import { paymentAttempts } from './payments.js';
 import { pool, query, transaction } from './db.js';
 
 export const shipmentStatuses = ['Preparing', 'Dispatched', 'Delivered', 'Returned', 'Failed'];
@@ -35,6 +36,8 @@ export async function commerceAdmin(operation, p, actor) {
       ]);
       return { daily, items, profit };
     }
+    case 'payments':
+      return paymentAttempts(p.order_no);
     case 'messages':
       return query(pool, `select channel, recipient, step, ok, error, created_at from order_notifications
         where order_no = $1 order by created_at, id limit 50`, [String(p.order_no ?? '')]);

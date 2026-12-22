@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useShop } from '../lib/store';
 import { api } from '../lib/api';
+import PayNow, { needsPayment, paymentLabel } from '../components/PayNow';
 import { money, qty as fqty, fdatetime, bdPhone } from '../lib/format';
 
 const STEPS = [['new', 'Order received'], ['confirmed', 'Confirmed'], ['shipped', 'On the way'], ['delivered', 'Delivered']];
@@ -45,7 +46,8 @@ export default function Track() {
             <div className="sum-row"><span>Delivery</span><span>{money(o.delivery, shop?.currency)}</span></div>
             <div className="sum-row total"><span>Total</span><span>{money(o.total, shop?.currency)}</span></div>
           </div>
-          <p className="muted" style={{ margin: 0 }}>Payment: {o.payment === 'bkash' ? `bKash${o.payment_status === 'verified' ? ' — received' : o.payment_status === 'invalid' ? ' — not received, please call the shop' : ' — being checked'}` : 'Cash on delivery'}{o.invoice_no ? ` · Invoice ${o.invoice_no}` : ''}</p>
+          <p className="muted" style={{ margin: 0 }}>Payment: {paymentLabel(o)}{o.invoice_no ? ` · Invoice ${o.invoice_no}` : ''}</p>
+          {needsPayment(o) && <PayNow orderNo={o.order_no} phone={bdPhone(phone)} />}
         </div>
       )}
     </div>
