@@ -69,3 +69,9 @@ check('too long SEO title is refused', /up to 70 characters/.test(refused), refu
 await api('admin.product.upsert', { product: { ...loq, seo: {} } }, T);
 check('empty SEO fields fall back to the automatic title', /Price in Bangladesh \| Computer Plus/.test(title((await get('/p/lenovo-loq-15')).text)));
 check('homepage title', title((await get('/')).text) === 'Computer Plus - Nationwide Computer, IT &amp; Accessories Retail Store In Bangladesh', title((await get('/')).text));
+await api('admin.settings.save', { site_title: 'Computer Plus | Laptop & PC Shop in Dhaka', site_description: 'Laptops, desktops and accessories with official warranty.' }, T);
+const home = (await get('/')).text;
+check('site title from Store Settings', title(home) === 'Computer Plus | Laptop &amp; PC Shop in Dhaka' && meta(home, 'description') === 'Laptops, desktops and accessories with official warranty.', title(home));
+check('site title is sent to the storefront', (await api('shop.catalog')).settings.site_title === 'Computer Plus | Laptop & PC Shop in Dhaka');
+await api('admin.settings.save', { site_title: '', site_description: '' }, T);
+check('empty site title falls back to the built-in one', title((await get('/')).text).startsWith('Computer Plus - Nationwide'));

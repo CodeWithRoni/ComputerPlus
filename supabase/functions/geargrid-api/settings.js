@@ -24,6 +24,9 @@ export function cleanSettings(payload) {
   const cleaned = {
     shop_name: String(payload.shop_name || '').trim().slice(0, 80),
     low_stock_threshold: limit,
+    // Browser title and search-result text for the homepage (empty = the built-in ones).
+    site_title: String(payload.site_title || '').replace(/\s+/g, ' ').trim().slice(0, 120),
+    site_description: String(payload.site_description || '').replace(/\s+/g, ' ').trim().slice(0, 200),
     header_logo: httpsUrl(payload.header_logo),
     favicon: httpsUrl(payload.favicon),
     banner_image: httpsUrl(payload.banner_image),

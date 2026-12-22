@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { storeTagline } from '../lib/brand';
 
 export function ImageField({ label, value, onChange, upload, busy }) {
   return <div className="console-media">
@@ -34,7 +35,7 @@ export function StoreSettings({ initial, save, upload, busy, section }) {
   const slides = draft.banner_slides || [];
   const setSlide = (index, patch) => change('banner_slides', slides.map((slide, i) => i === index ? { ...slide, ...patch } : slide));
   const moveSlide = (index, by) => { const next = [...slides]; [next[index], next[index + by]] = [next[index + by], next[index]]; change('banner_slides', next); };
-  const generalFields = ['shop_name', 'low_stock_threshold', 'header_logo', 'favicon'];
+  const generalFields = ['shop_name', 'low_stock_threshold', 'header_logo', 'favicon', 'site_title', 'site_description'];
   const isBanner = section === 'banners';
   return <form className="console-settings" onSubmit={(event) => { event.preventDefault();
     const keys = isBanner ? bannerFields : generalFields;
@@ -46,6 +47,17 @@ export function StoreSettings({ initial, save, upload, busy, section }) {
         {field('low_stock_threshold', 'Low stock alert threshold', { type: 'number', min: 0, max: 100000, required: true })}
         {media('header_logo', 'Header logo')}
         {media('favicon', 'Browser tab icon (favicon)')}
+      </div>
+    </section>}
+    {!isBanner && <section className="console-panel">
+      <div className="console-panel-heading"><div><h2>Site title &amp; search listing</h2><p>What the browser tab and Google show for your homepage. Leave empty to use the built-in text shown in grey.</p></div></div>
+      <div className="console-settings-grid">
+        <label className="field console-wide"><span>Site title</span>
+          <input value={draft.site_title || ''} maxLength={120} placeholder={`${draft.shop_name || 'Computer Plus'} - ${storeTagline}`} onChange={(event) => change('site_title', event.target.value)} />
+          <small className="muted">{(draft.site_title || '').length}/120 characters · Google shows about the first 60.</small></label>
+        <label className="field console-wide"><span>Homepage description</span>
+          <textarea rows={3} value={draft.site_description || ''} maxLength={200} placeholder="Computer, IT and networking products in Bangladesh — order online, cash on delivery or bKash." onChange={(event) => change('site_description', event.target.value)} />
+          <small className="muted">{(draft.site_description || '').length}/200 characters · shown under the title on Google, about 155 fit.</small></label>
       </div>
     </section>}
     {isBanner && <section className="console-panel">

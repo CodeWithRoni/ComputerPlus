@@ -74,8 +74,8 @@ function Shell() {
   // The homepage and general pages carry the store's full title; product and content pages set their own.
   useEffect(() => {
     if (!catalog?.shop?.name || /^\/(p|content)\//.test(location.pathname)) return;
-    document.title = `${catalog.shop.name} - ${storeTagline}`;
-  }, [catalog?.shop?.name, location.pathname]);
+    document.title = catalog.settings?.site_title || `${catalog.shop.name} - ${storeTagline}`;
+  }, [catalog?.shop?.name, catalog?.settings?.site_title, location.pathname]);
 
   const settings = catalog?.settings || {};
   useEffect(() => {
