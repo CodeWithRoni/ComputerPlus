@@ -5,7 +5,7 @@
 Independent Bangladesh electronics retail website with an original visual identity, familiar marketplace navigation and **no Karvio ERP connection**.
 
 ## Hosting
-Computer Plus runs on a VPS: a Node.js app with PostgreSQL behind Caddy (beside Karvio) or nginx (on its own server), serving the storefront, the admin panel (`/admin.html`), the API (`/api`) and uploaded images (`/media`) from one domain. **[Deploy on an Ubuntu VPS](deploy/README.md)** — one setup script, then `create-admin`.
+Computer Plus runs on a VPS: a Node.js app with PostgreSQL behind Caddy (beside Karvio) or nginx (on its own server), serving the storefront, the admin panel (`/admin`), the API (`/api`) and uploaded images (`/media`) from one domain. **[Deploy on an Ubuntu VPS](deploy/README.md)** — one setup script, then `create-admin`.
 
 Every push to `main` and every pull request runs **Test Computer Plus** (`tests/run.sh`: API, browser and email checks against a fresh PostgreSQL). **Deploy to VPS** (Actions, run by hand) sends only commits that passed it; the VPS builds the new version beside the running one, backs up the database and switches back by itself if the new version does not start.
 
@@ -47,7 +47,7 @@ npm run build && node backend/postgres/server.js   # open http://127.0.0.1:3001/
 The site calls `/api` on its own domain; set `VITE_API_URL` only if the API lives elsewhere.
 
 ## Admin
-At `/admin.html`, sign in with your Computer Plus admin username or email and password. Create the first administrator with `node backend/postgres/manage.js create-admin`; add more under Settings → Administrators, with roles (admin, viewer, orders, inventory, finance).
+At `/admin`, sign in with your Computer Plus admin username or email and password. Create the first administrator with `node backend/postgres/manage.js create-admin`; add more under Settings → Administrators, with roles (admin, viewer, orders, inventory, finance).
 
 ## Features and limitations
 Implemented: responsive catalog with category, brand, price, offer and specification filters (RAM, processor, screen size and more); search and sorting; mega menu; product comparison (up to 4 products, "show only differences"); customer reviews with star ratings and product questions, both moderated in the admin panel; offers page with a flash deal countdown; all-brands page; information pages and blog written in the admin panel; wishlist; cart; checkout with cash on delivery or a manual bKash reference; order tracking; customer accounts (email confirmation and password reset when SMTP is set) with order history, address book and saved PCs; PC Builder with socket/RAM compatibility checks and image/print export; coupons and a VAT/tax rule shown at checkout; stock returned when an order is cancelled; and an admin panel for products, inventory and purchase costs, categories/brands (Excel import/export), attributes, orders, courier and COD tracking, banners, flash deals, reviews and questions, footer, shipping, bKash, registration email, invoices, sales and profit reports, returns, tickets, pages, administrators with roles, activity log and backups.

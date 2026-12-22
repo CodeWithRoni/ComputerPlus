@@ -112,7 +112,7 @@ check('customer asks a question', true);
 // Admin moderation
 const admin = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 watch(admin, 'admin');
-await admin.goto(base + '/admin.html');
+await admin.goto(base + '/admin');
 await admin.getByLabel('Username or email').fill('admin');
 await admin.getByLabel('Password').fill('secret-pass');
 await admin.getByRole('button', { name: 'Sign in' }).click();

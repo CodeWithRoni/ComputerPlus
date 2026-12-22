@@ -44,8 +44,10 @@ check('sitemap', sitemap.status === 200 && /xml/.test(sitemap.type) && sitemap.t
   && sitemap.text.includes('/content/pages/warranty-policy') && sitemap.text.includes('/products?g=laptop&amp;c=gaming-laptop')
   && !sitemap.text.includes('refund-policy'));
 const robots = await get('/robots.txt');
-check('robots.txt', robots.status === 200 && robots.text.includes('Disallow: /admin.html') && robots.text.includes('Sitemap: http://127.0.0.1:3001/sitemap.xml'));
-check('admin page still served', (await get('/admin.html')).text.includes('admin'));
+check('robots.txt', robots.status === 200 && robots.text.includes('Disallow: /admin') && robots.text.includes('Sitemap: http://127.0.0.1:3001/sitemap.xml'));
+check('admin panel served at /admin', (await get('/admin')).text.includes('admin'));
+const old = await fetch(base + '/admin.html?x=1', { redirect: 'manual' });
+check('old /admin.html link moves to /admin', old.status === 301 && old.headers.get('location') === '/admin?x=1');
 
 // SEO fields set on the product in the admin panel take over the automatic ones.
 const api = async (action, payload = {}, token) => {

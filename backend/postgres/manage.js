@@ -61,7 +61,7 @@ async function createAdmin() {
     if (uniqueViolation(error)) throw new Error('That username or email address is already in use');
     throw error;
   }
-  console.log(`Administrator "${username}" created. Sign in at ${process.env.STORE_URL || 'your site'}admin.html`);
+  console.log(`Administrator "${username}" created. Sign in at ${process.env.STORE_URL || 'your site'}admin`);
 }
 
 const slug = (name) => name.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

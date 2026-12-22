@@ -68,7 +68,7 @@ Script আবার চালালেও ক্ষতি নেই। আগে
 sudo computerplus-manage create-admin
 ```
 
-Username, email আর password চাইবে (password স্ক্রিনে দেখাবে না)। তারপর `https://computerplus.com.bd/admin.html`-এ login করুন। পরের admin বা staff account বানাবেন **Settings → Administrators** থেকে।
+Username, email আর password চাইবে (password স্ক্রিনে দেখাবে না)। তারপর `https://computerplus.com.bd/admin`-এ login করুন। পরের admin বা staff account বানাবেন **Team & Security → Administrators** থেকে।
 
 ## ৩. GitHub থেকে deploy চালু করা (একবারই)
 

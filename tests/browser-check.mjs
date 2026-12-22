@@ -82,7 +82,7 @@ check('invalid coupon message', true);
 // Admin: sign in and open every page in the menu.
 const admin = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const adminProblems = watch(admin, 'admin');
-await admin.goto(base + '/admin.html');
+await admin.goto(base + '/admin');
 await admin.getByLabel('Username or email').fill('admin');
 await admin.getByLabel('Password').fill('secret-pass');
 await admin.getByRole('button', { name: 'Sign in' }).click();

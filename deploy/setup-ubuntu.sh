@@ -164,7 +164,7 @@ Computer Plus is running at https://$DOMAIN/
 Next: create your administrator account (you will be asked for a username, email and password):
   sudo computerplus-manage create-admin
 
-Then sign in at https://$DOMAIN/admin.html
+Then sign in at https://$DOMAIN/admin
 Logs:      journalctl -u computerplus -f
 Update:    sudo computerplus-update            (newest main)  or  sudo computerplus-update <commit>
 Undo:      sudo computerplus-rollback          (back to the previous version)

@@ -180,6 +180,11 @@ const server = createServer(async (req, res) => {
       res.writeHead(status, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(status === 200 ? { status: 'success', message: 'Webhook received successfully.' } : { status: 'error', message: 'Unauthorized' }));
     }
+    // The admin panel lives at /admin; old /admin.html links (bookmarks, emails) move there.
+    if ((path === '/admin.html' || path === '/admin/') && ['GET', 'HEAD'].includes(req.method)) {
+      res.writeHead(301, { Location: '/admin' + new URL(req.url, 'http://localhost').search, 'Cache-Control': 'public, max-age=86400' });
+      return res.end();
+    }
     if (path === '/health' && req.method === 'GET') {
       const [settings] = await query(pool, 'select singleton from store_settings where singleton = 1');
       if (!settings) return failure(res, 503, 'Database initialization required');
