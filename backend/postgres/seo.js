@@ -3,6 +3,7 @@
 // image and, for products, structured data (price, stock, rating). Also /sitemap.xml and /robots.txt.
 import { readFile, stat } from 'node:fs/promises';
 import { pool, query } from './db.js';
+import { autoDescription, autoTitle } from '../../supabase/functions/geargrid-api/seo-auto.js';
 
 const indexFile = new URL('../../dist/index.html', import.meta.url);
 let template = '';
@@ -53,11 +54,11 @@ async function describe(path, params, origin) {
       where p.id = $1 and p.active`, [id]);
     if (!p) return { ...page, status: 404, index: false, title: `Product not found | ${shop}` };
     const url = new URL(`/p/${encodeURIComponent(p.id)}`, origin).href;
-    const price = Number(p.price).toLocaleString('en-IN');
     return {
       ...page, type: 'product', canonical: url,
-      title: p.seo?.title || `${p.name} Price in Bangladesh | ${shop}`,
-      description: p.seo?.description || plain(p.description, 155) || `Buy ${p.name}${p.brand ? ` by ${p.brand}` : ''} at ৳${price} from ${shop}. ${p.stock > 0 ? 'In stock' : 'Out of stock'}, delivery across Bangladesh.`,
+      title: p.seo?.title || autoTitle(p, shop),
+      description: p.seo?.description || autoDescription(p, shop),
+      keywords: [p.seo?.keyword, ...(p.seo?.keywords || [])].filter(Boolean),
       image: httpsImage(p.image) || page.image,
       data: {
         '@context': 'https://schema.org', '@type': 'Product', name: p.name, url, sku: p.sku || p.id,
@@ -113,6 +114,7 @@ export async function storePage(path, search, origin) {
   const tags = [
     `<link rel="canonical" href="${escapeHtml(page.canonical)}" />`,
     page.index ? '' : '<meta name="robots" content="noindex" />',
+    page.keywords?.length ? `<meta name="keywords" content="${escapeHtml(page.keywords.join(', '))}" />` : '',
     `<meta property="og:type" content="${page.type}" />`,
     `<meta property="og:title" content="${escapeHtml(page.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(page.description)}" />`,

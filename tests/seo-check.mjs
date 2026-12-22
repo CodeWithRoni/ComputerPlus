@@ -62,12 +62,22 @@ await api('admin.product.upsert', { product: { ...loq, seo: { title: 'Lenovo LOQ
 const custom = await get('/p/lenovo-loq-15');
 check('SEO title from the admin panel', title(custom.text) === 'Lenovo LOQ 15 RTX 4050 Gaming Laptop Best Price BD', title(custom.text));
 check('meta description from the admin panel', meta(custom.text, 'description').startsWith('Buy the Lenovo LOQ 15 with Core i5'));
+await api('admin.product.upsert', { product: { ...loq, seo: { keyword: 'lenovo loq 15', keywords: ['Gaming Laptop Price in Bangladesh', 'lenovo laptop', 'lenovo laptop'] } } }, T);
+const tagged = (await api('admin.products', {}, T)).find((p) => p.id === 'lenovo-loq-15').seo.keywords;
+check('related keywords are saved, lower case and without repeats', JSON.stringify(tagged) === '["gaming laptop price in bangladesh","lenovo laptop"]', JSON.stringify(tagged));
+check('keywords meta tag on the product page', meta((await get('/p/lenovo-loq-15')).text, 'keywords') === 'lenovo loq 15, gaming laptop price in bangladesh, lenovo laptop');
+let tooMany = '';
+try { await api('admin.product.upsert', { product: { ...loq, seo: { keywords: Array.from({ length: 11 }, (_, i) => `word ${i}`) } } }, T); } catch (e) { tooMany = e.message; }
+check('more than 10 related keywords are refused', /up to 10/.test(tooMany), tooMany);
+await api('admin.product.upsert', { product: { ...loq, seo: { title: 'Lenovo LOQ 15 RTX 4050 Gaming Laptop Best Price BD', description: 'Buy the Lenovo LOQ 15 with Core i5 and RTX 4050 in Bangladesh. Official warranty, fast delivery and EMI-free cash price.', keyword: 'lenovo loq 15', image_alt: 'Lenovo LOQ 15 front view' } } }, T);
 check('SEO fields kept when other fields are saved', (await api('admin.products', {}, T)).find((p) => p.id === 'lenovo-loq-15').seo.keyword === 'lenovo loq 15');
 let refused = '';
 try { await api('admin.product.upsert', { product: { ...loq, seo: { title: 'x'.repeat(71) } } }, T); } catch (e) { refused = e.message; }
 check('too long SEO title is refused', /up to 70 characters/.test(refused), refused);
 await api('admin.product.upsert', { product: { ...loq, seo: {} } }, T);
-check('empty SEO fields fall back to the automatic title', /Price in Bangladesh \| Computer Plus/.test(title((await get('/p/lenovo-loq-15')).text)));
+const autoPage = (await get('/p/lenovo-loq-15')).text;
+check('empty SEO fields fall back to the automatic title', /Price in Bangladesh \| Computer Plus/.test(title(autoPage)));
+check('automatic meta description starts with the product', meta(autoPage, 'description').startsWith('Buy Lenovo LOQ 15 Gaming Laptop at the best price in Bangladesh from Computer Plus.'), meta(autoPage, 'description'));
 check('homepage title', title((await get('/')).text) === 'Computer Plus - Nationwide Computer, IT &amp; Accessories Retail Store In Bangladesh', title((await get('/')).text));
 await api('admin.settings.save', { site_title: 'Computer Plus | Laptop & PC Shop in Dhaka', site_description: 'Laptops, desktops and accessories with official warranty.' }, T);
 const home = (await get('/')).text;

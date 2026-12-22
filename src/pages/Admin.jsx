@@ -8,6 +8,7 @@ import { money, fdatetime } from '../lib/format';
 import { paymentMethod, paymentState } from '../lib/adminLabels';
 import { StoreSettings } from './AdminStore';
 import ProductImages from './AdminProductImages';
+import ProductSeo from './AdminProductSeo';
 import AdminFooter from './AdminFooter';
 import AdminNavigation, { adminPageGroup, adminPageTitles } from './AdminNavigation';
 import AdminWorkspace from './AdminWorkspace';
@@ -131,66 +132,6 @@ const slugify = (text) => String(text || '').toLowerCase().normalize('NFKD').rep
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
 const plainText = (text) => String(text || '').replace(/^#+\s*/gm, '').replace(/^[-*•]\s+/gm, '').replace(/\s+/g, ' ').trim();
 
-function Counter({ value, ideal: [low, high], max }) {
-  const n = value.length;
-  const state = !n ? 'empty' : n > max ? 'bad' : n >= low && n <= high ? 'ok' : 'warn';
-  return <small className={`console-counter console-counter-${state}`}>{n}/{high} characters{state === 'ok' ? ' · good length' : state === 'warn' ? (n < low ? ' · a little short' : ' · a little long') : ''}</small>;
-}
-
-// Search engine listing: what Google shows for this product, with simple checks that help it rank.
-function ProductSeo({ product, onChange, shopName, attributeCount }) {
-  const seo = product.seo || {};
-  const set = (patch) => onChange('seo', { ...seo, ...patch });
-  const autoTitle = `${product.name || 'Product name'} Price in Bangladesh | ${shopName}`;
-  const autoDescription = plainText(product.description).slice(0, 155) || `Buy ${product.name || 'this product'} at the best price in Bangladesh from ${shopName}.`;
-  const title = seo.title || autoTitle;
-  const description = seo.description || autoDescription;
-  const url = `${window.location.host}/p/${product.id || 'product-url'}`;
-  const keyword = (seo.keyword || '').trim().toLowerCase();
-  const has = (text) => keyword && String(text || '').toLowerCase().includes(keyword);
-  const checks = [
-    [title.length >= 30 && title.length <= 65, 'Title is 30–65 characters'],
-    [description.length >= 110 && description.length <= 165, 'Meta description is 110–165 characters'],
-    [Boolean(keyword), 'A focus keyword is set'],
-    [has(title), 'The focus keyword is in the title'],
-    [has(description), 'The focus keyword is in the meta description'],
-    [has(product.id?.replace(/-/g, ' ')) || has(product.id), 'The focus keyword is in the URL'],
-    [plainText(product.description).length >= 300, 'The product description has at least 300 characters'],
-    [Boolean(product.image) && Boolean(seo.image_alt), 'The main image has alt text'],
-    [attributeCount >= 3, 'At least 3 specifications are filled in'],
-  ];
-  const passed = checks.filter(([ok]) => ok).length;
-  const score = Math.round((passed / checks.length) * 100);
-  return <section className="editor-card editor-seo" aria-labelledby="seo-title">
-    <div className="editor-card-head"><h3 id="seo-title">Search engine listing (SEO)</h3>
-      <span className={`console-score console-score-${score >= 80 ? 'ok' : score >= 50 ? 'warn' : 'bad'}`}>SEO score {score}</span></div>
-    <div className="seo-preview" aria-label="Google search preview">
-      <small>{url}</small>
-      <b>{title.length > 65 ? title.slice(0, 63) + '…' : title}</b>
-      <p>{description.length > 165 ? description.slice(0, 163) + '…' : description}</p>
-    </div>
-    <label className="field"><span>SEO title</span>
-      <input value={seo.title || ''} maxLength={70} placeholder={autoTitle} onChange={(e) => set({ title: e.target.value })} />
-      <Counter value={seo.title || ''} ideal={[30, 60]} max={70} /></label>
-    <label className="field"><span>Meta description</span>
-      <textarea rows={3} value={seo.description || ''} maxLength={170} placeholder={autoDescription} onChange={(e) => set({ description: e.target.value })} />
-      <Counter value={seo.description || ''} ideal={[110, 160]} max={170} /></label>
-    <div className="editor-two">
-      <label className="field"><span>Focus keyword</span>
-        <input value={seo.keyword || ''} maxLength={60} placeholder="e.g. gaming laptop" onChange={(e) => set({ keyword: e.target.value })} />
-        <small className="muted">The search words you want this product to be found by.</small></label>
-      <label className="field"><span>Main image alt text</span>
-        <input value={seo.image_alt || ''} maxLength={125} placeholder={product.name ? `${product.name} front view` : 'Describe the picture'} onChange={(e) => set({ image_alt: e.target.value })} />
-        <small className="muted">Describes the picture for Google Images and screen readers.</small></label>
-    </div>
-    <details className="seo-checks">
-      <summary>{passed} of {checks.length} checks passed</summary>
-      <ul>{checks.map(([ok, label]) => <li key={label} className={ok ? 'ok' : ''}>{ok ? '✓' : '○'} {label}</li>)}</ul>
-    </details>
-    <small className="muted">Leave a box empty to use the automatic text shown in grey.</small>
-  </section>;
-}
-
 function ProductEditor({ product, groups, brands, attributes = [], upload, existing, busy, error, onChange, onClose, onSave }) {
   const dialog = useRef(null);
   const [idTouched, setIdTouched] = useState(existing);
@@ -242,7 +183,9 @@ function ProductEditor({ product, groups, brands, attributes = [], upload, exist
 
             <ProductAttributes attributes={attributes} selected={product.attribute_value_ids || []} busy={busy} change={(ids) => onChange('attribute_value_ids', ids)} />
 
-            <ProductSeo product={product} onChange={onChange} shopName={brandName} attributeCount={(product.attribute_value_ids || []).length} />
+            <ProductSeo product={product} onChange={onChange} shopName={brandName} attributeCount={(product.attribute_value_ids || []).length}
+              brand={brands.find(({ id }) => id === product.brand_id)?.name || ''}
+              category={categories.find(({ id }) => id === product.category_id)?.name || groups.find(({ id }) => id === product.group_id)?.name || ''} />
           </div>
 
           <aside className="editor-side">

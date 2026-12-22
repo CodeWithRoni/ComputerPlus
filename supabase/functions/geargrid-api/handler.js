@@ -199,7 +199,9 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
             return text;
           };
           details.seo = { title: clean(seo.title, 70, 'SEO title'), description: clean(seo.description, 170, 'Meta description'),
-            keyword: clean(seo.keyword, 60, 'Focus keyword'), image_alt: clean(seo.image_alt, 125, 'Image alt text') };
+            keyword: clean(seo.keyword, 60, 'Focus keyword'), image_alt: clean(seo.image_alt, 125, 'Image alt text'),
+            keywords: [...new Set((Array.isArray(seo.keywords) ? seo.keywords : []).map((word) => clean(word, 60, 'Keyword').toLowerCase()).filter(Boolean))] };
+          if (details.seo.keywords.length > 10) throw new Error('Add up to 10 related keywords');
         }
         if (Object.hasOwn(p, 'gallery')) {
           if (!Array.isArray(p.gallery) || p.gallery.length > 8) throw new Error('A product can have up to 8 more pictures');
