@@ -103,3 +103,5 @@
   .retail-shell .pdp { grid-template-columns: minmax(0, 1fr); }
   .retail-shell .pdp .gallery > .photo { width: min(100%, 320px); }
 }
+.retail-shell .spec-table .spec-value { white-space: pre-line; }
+.retail-shell .spec-table tbody + tbody .spec-group th { padding-top: 16px; }

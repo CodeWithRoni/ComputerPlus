@@ -10,6 +10,7 @@ import { StoreSettings } from './AdminStore';
 import ProductImages from './AdminProductImages';
 import ProductSeo from './AdminProductSeo';
 import KeyFeatures from './AdminKeyFeatures';
+import SpecRows from './AdminSpecRows';
 import AdminFooter from './AdminFooter';
 import AdminNavigation, { adminPageGroup, adminPageTitles } from './AdminNavigation';
 import AdminWorkspace from './AdminWorkspace';
@@ -25,7 +26,7 @@ import { AdminFeedback, AdminFlashDeal } from './AdminFeedback';
 import { pcSlots } from '../lib/pcBuilder';
 import { brandIcon, brandLogo, brandName } from '../lib/brand';
 
-const emptyProduct = { id: '', name: '', sku: '', description: '', price: 0, stock: 0, group_id: '', category_id: '', brand_id: '', image: '', gallery: [], features: [], seo: {}, unit: 'pcs', active: true };
+const emptyProduct = { id: '', name: '', sku: '', description: '', price: 0, stock: 0, group_id: '', category_id: '', brand_id: '', image: '', gallery: [], features: [], specs: [], seo: {}, unit: 'pcs', active: true };
 const statuses = { new: 'New', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
 const paths = {
   'nav-dashboard': 'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 8h18M8 17v-3m4 3v-5m4 5v-7',
@@ -200,6 +201,8 @@ function ProductEditor({ costAllowed, product, groups, brands, attributes = [], 
             <ProductImages image={product.image} gallery={product.gallery || []} onChange={onChange} upload={upload} busy={busy} />
 
             <ProductAttributes attributes={attributes} selected={product.attribute_value_ids || []} busy={busy} change={(ids) => onChange('attribute_value_ids', ids)} />
+
+            <SpecRows specs={product.specs || []} onChange={onChange} />
 
             <ProductSeo product={product} onChange={onChange} shopName={brandName} attributeCount={(product.attribute_value_ids || []).length}
               brand={brands.find(({ id }) => id === product.brand_id)?.name || ''}

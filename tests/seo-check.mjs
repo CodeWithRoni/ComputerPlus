@@ -73,6 +73,9 @@ await api('admin.product.upsert', { product: { ...loq, seo: { title: 'Lenovo LOQ
 const { seo: _keepSeo, ...loqNoSeo } = loq;
 await api('admin.product.upsert', { product: { ...loqNoSeo, features: ['  Connectivity:  Wireless ', 'Connectivity: Wireless', '', 'Spill-resistant design'] } }, T);
 check('key features are saved, cleaned and sent to the shop', JSON.stringify((await api('shop.catalog')).products.find((p) => p.id === 'lenovo-loq-15').features) === '["Connectivity: Wireless","Spill-resistant design"]');
+await api('admin.product.upsert', { product: { ...loqNoSeo, specs: [{ group: 'Main Features', name: ' Interface ', value: 'USB' }, { name: 'Warranty', value: '03 Year Warranty' }, { name: 'Dimensions', value: 'Height: 155 mm\nWidth: 450 mm' }, { name: '', value: 'x' }] } }, T);
+const savedSpecs = (await api('shop.catalog')).products.find((p) => p.id === 'lenovo-loq-15').specs;
+check('extra specification rows are saved, cleaned and sent to the shop', JSON.stringify(savedSpecs.map(({ group, name, value }) => [group, name, value])) === JSON.stringify([['Main Features', 'Interface', 'USB'], ['', 'Warranty', '03 Year Warranty'], ['', 'Dimensions', 'Height: 155 mm\nWidth: 450 mm']]), JSON.stringify(savedSpecs));
 let longFeature = '';
 try { await api('admin.product.upsert', { product: { ...loqNoSeo, features: ['x'.repeat(121)] } }, T); } catch (e) { longFeature = e.message; }
 check('a too long key feature is refused', /120 characters/.test(longFeature), longFeature);

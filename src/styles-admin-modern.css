@@ -598,3 +598,16 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid #cbd5e1; border
 .profit-line.loss { color: #dc2626; }
 .coupon-code-input { display: flex; gap: 8px; }
 .coupon-code-input input { flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; text-transform: uppercase; }
+
+/* Extra specification rows */
+.spec-rows { display: grid; gap: 14px; }
+.spec-rows-list { display: grid; gap: 8px; }
+.spec-rows-head, .spec-row { display: grid; grid-template-columns: 200px minmax(120px, 1fr) minmax(160px, 1.6fr) 34px; gap: 8px; align-items: start; }
+.spec-rows-head span { color: #64748b; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.spec-row select, .spec-row input, .spec-row textarea { width: 100%; min-height: 38px; }
+.spec-row textarea { resize: vertical; padding-block: 8px; line-height: 1.4; }
+.spec-row-remove { width: 34px; height: 38px; min-height: 0; padding: 0; border: 1px solid #e5e7eb; border-radius: 9px; background: #fff; color: #64748b; font-size: 18px; cursor: pointer; }
+.spec-row-remove:hover { border-color: #fca5a5; background: #fee2e2; color: #dc2626; }
+.spec-rows-add { display: grid; gap: 10px; }
+.spec-rows-add > .btn { justify-self: start; }
+@media (max-width: 760px) { .spec-rows-head { display: none; } .spec-row { grid-template-columns: 1fr 34px; } .spec-row > :not(.spec-row-remove) { grid-column: 1; } .spec-row-remove { grid-row: 1; grid-column: 2; } }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { specSections } from '../lib/specGroups';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useShop } from '../lib/store';
 import { money, warrantyText } from '../lib/format';
@@ -23,9 +24,10 @@ export default function Product({ session }) {
   const brand = brandRow?.name;
   const group = groups.find((g) => g.id === p.group_id), cat = group?.categories.find((c) => c.id === p.category_id);
   const images = (p.images || []).length ? p.images : [null];
-  const details = [['Brand',brand],['Model',p.sku],['Category',cat?.name || group?.name],['CPU socket',p.pc_specs?.socket],['Memory type',p.pc_specs?.memory],['Warranty',p.warranty_days > 0 ? warrantyText(p.warranty_days) : null],
-    ...productSpecs(p, attributes).sort(([x], [y]) => filterRank(x) - filterRank(y)).map(([name, values]) => [name, values.join(', ')]),['Availability',p.in_stock ? 'In stock' : 'Out of stock']]
-    .filter(([label,value],index,all)=>value && all.findIndex(([other]) => other === label) === index);
+  const details = [['Brand', brand], ['Model', p.sku], ['Category', cat?.name || group?.name], ['CPU socket', p.pc_specs?.socket], ['Memory type', p.pc_specs?.memory],
+    ['Availability', p.in_stock ? 'In stock' : 'Out of stock']].filter(([, value]) => value);
+  const sections = specSections(productSpecs(p, attributes).sort(([x], [y]) => filterRank(x) - filterRank(y)).map(([name, values]) => [name, values.join(', ')]),
+    Array.isArray(p.specs) ? p.specs : [], p.warranty_days > 0 ? warrantyText(p.warranty_days) : '');
   const off = saving(p);
   const related = products.filter((x) => x.id !== p.id && x.in_stock && (x.category_id ? x.category_id === p.category_id : x.group_id === p.group_id)).slice(0, 6);
   const step = p.decimal ? 0.5 : 1;
@@ -95,7 +97,12 @@ export default function Product({ session }) {
             <table className="spec-table"><tbody>
               <tr className="spec-group"><th colSpan={2}>Basic information</th></tr>
               {details.map(([label, value]) => <tr key={label}><td>{label}</td><td>{value}</td></tr>)}
-            </tbody></table>
+            </tbody>
+            {sections.map(({ group: title, rows }) => <tbody key={title}>
+              <tr className="spec-group"><th colSpan={2}>{title}</th></tr>
+              {rows.map(({ name, value }) => <tr key={name}><td>{name}</td><td className="spec-value">{value}</td></tr>)}
+            </tbody>)}
+            </table>
           </section>
           <section id="description" className="card pdp-section" aria-labelledby="desc-title">
             <h2 id="desc-title">Description</h2>

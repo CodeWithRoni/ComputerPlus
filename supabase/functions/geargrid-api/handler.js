@@ -203,6 +203,13 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
             keywords: [...new Set((Array.isArray(seo.keywords) ? seo.keywords : []).map((word) => clean(word, 60, 'Keyword').toLowerCase()).filter(Boolean))] };
           if (details.seo.keywords.length > 10) throw new Error('Add up to 10 related keywords');
         }
+        if (Object.hasOwn(p, 'specs')) {
+          if (!Array.isArray(p.specs) || p.specs.length > 40) throw new Error('A product can have up to 40 extra specification rows');
+          const line = (text, max) => String(text ?? '').replace(/[ \t]+/g, ' ').trim().slice(0, max);
+          details.specs = p.specs.map((row) => ({ group: line(row?.group, 40), name: line(row?.name, 60),
+            value: String(row?.value ?? '').split('\n').map((part) => line(part, 300)).filter(Boolean).join('\n').slice(0, 600) }))
+            .filter((row) => row.name && row.value);
+        }
         if (Object.hasOwn(p, 'features')) {
           if (!Array.isArray(p.features) || p.features.length > 12) throw new Error('A product can have up to 12 key features');
           details.features = [...new Set(p.features.map((line) => String(line ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean))];
