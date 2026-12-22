@@ -68,3 +68,4 @@ try { await api('admin.product.upsert', { product: { ...loq, seo: { title: 'x'.r
 check('too long SEO title is refused', /up to 70 characters/.test(refused), refused);
 await api('admin.product.upsert', { product: { ...loq, seo: {} } }, T);
 check('empty SEO fields fall back to the automatic title', /Price in Bangladesh \| Computer Plus/.test(title((await get('/p/lenovo-loq-15')).text)));
+check('homepage title', title((await get('/')).text) === 'Computer Plus - Nationwide Computer, IT &amp; Accessories Retail Store In Bangladesh', title((await get('/')).text));

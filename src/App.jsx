@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useShop } from './lib/store';
-import { brandName } from './lib/brand';
+import { brandName, storeTagline } from './lib/brand';
 import { Spinner } from './components/ui';
 import { shopDepartments } from './components/retail';
 import StoreHeader, { MobileShopNav } from './components/StoreHeader';
@@ -71,7 +71,11 @@ function Shell() {
     setMenuOpen(false);
     setQ(new URLSearchParams(location.search).get('q') || '');
   }, [location.key, location.search]);
-  useEffect(() => { if (catalog?.shop?.name) document.title = `${catalog.shop.name} — Online Shop`; }, [catalog?.shop?.name]);
+  // The homepage and general pages carry the store's full title; product and content pages set their own.
+  useEffect(() => {
+    if (!catalog?.shop?.name || /^\/(p|content)\//.test(location.pathname)) return;
+    document.title = `${catalog.shop.name} - ${storeTagline}`;
+  }, [catalog?.shop?.name, location.pathname]);
 
   const settings = catalog?.settings || {};
   useEffect(() => {

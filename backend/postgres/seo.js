@@ -35,7 +35,7 @@ async function shopName() {
 async function describe(path, params, origin) {
   const { name: shop, settings } = await shopName();
   const page = {
-    status: 200, index: true, title: `${shop} | Online Shop`,
+    status: 200, index: true, title: `${shop} - Nationwide Computer, IT & Accessories Retail Store In Bangladesh`,
     description: settings.banner_text || 'Computer, IT and networking products in Bangladesh — order online, cash on delivery or bKash.',
     image: httpsImage(settings.banner_image) || new URL('/apple-touch-icon.png', origin).href,
     canonical: new URL(path, origin).href, type: 'website', data: null,

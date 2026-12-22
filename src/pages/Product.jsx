@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useShop } from '../lib/store';
 import { money, warrantyText } from '../lib/format';
@@ -16,6 +16,8 @@ export default function Product({ session }) {
   const p = products.find((x) => x.id === id);
   const [pic, setPic] = useState(0);
   const [n, setN] = useState(1);
+  const title = p ? (p.seo?.title || `${p.name} Price in Bangladesh | ${shop.name}`) : '';
+  useEffect(() => { if (title) document.title = title; }, [title]);
   if (!p) return <Empty title="This product is not available"><Link className="btn" to="/products">See all products</Link></Empty>;
   const brand = brands.find((b) => b.id === p.brand_id)?.name;
   const group = groups.find((g) => g.id === p.group_id), cat = group?.categories.find((c) => c.id === p.category_id);
