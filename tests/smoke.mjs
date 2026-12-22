@@ -39,6 +39,12 @@ check('catalog prices are numbers', typeof catalog.products[0].price === 'number
 await api('admin.taxonomy.save', { kind: 'brand', id: brand.id, name: 'Testbrand', logo: 'https://cdn.example.com/testbrand.png' }, T);
 check('brand logo is saved and shown in the catalog', (await api('shop.catalog')).brands.find((b) => b.id === brand.id)?.logo === 'https://cdn.example.com/testbrand.png');
 await expectError('brand logo must be an https link', api('admin.taxonomy.save', { kind: 'brand', id: brand.id, name: 'Testbrand', logo: 'javascript:alert(1)' }, T), /HTTPS/);
+await api('admin.product.upsert', { product: { id: 'cpu-a', name: 'CPU-A test', price: 20000, stock: 5, group_id: group.id, category_id: cat.id, brand_id: brand.id, description: 'Test', unit_cost: 17500.5 } }, T);
+check('purchase cost saved from the product editor', (await api('admin.commerce.purchaseCosts', { ids: ['cpu-a'] }, T))['cpu-a'] == 17500.5);
+check('purchase cost is not sent to the shop', !JSON.stringify(await api('shop.catalog')).includes('17500.5'));
+await expectError('negative purchase cost', api('admin.product.upsert', { product: { id: 'cpu-a', name: 'CPU-A test', price: 20000, stock: 5, unit_cost: -1 } }, T), /purchase cost/);
+await api('admin.product.upsert', { product: { id: 'cpu-a', name: 'CPU-A test', price: 20000, stock: 5, group_id: group.id, category_id: cat.id, brand_id: brand.id, description: 'Test', unit_cost: null } }, T);
+check('purchase cost can be cleared', !Object.hasOwn(await api('admin.commerce.purchaseCosts', { ids: ['cpu-a'] }, T), 'cpu-a'));
 await expectError('deleting a used brand', api('admin.taxonomy.delete', { kind: 'brand', id: brand.id }, T), /still in use/);
 
 await api('admin.workspace.save', { section: 'coupons', data: { title: 'save10', rate: '10', status: 'Active', notes: '' } }, T);

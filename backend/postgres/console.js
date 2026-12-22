@@ -72,6 +72,11 @@ async function saveProduct(p) {
         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`, [...fields, gallery, seo, features]);
     }
     await recordInventoryChange(db, p.actor, p.id, old, p);
+    if (Object.hasOwn(p, 'unit_cost')) {
+      if (p.unit_cost === null) await query(db, 'delete from product_purchase_costs where product_id = $1', [p.id]);
+      else await query(db, `insert into product_purchase_costs (product_id, unit_cost) values ($1, $2)
+        on conflict (product_id) do update set unit_cost = excluded.unit_cost`, [p.id, p.unit_cost]);
+    }
     if (p.attribute_value_ids) {
       await query(db, 'delete from product_attribute_values where product_id = $1', [p.id]);
       for (const value of p.attribute_value_ids)

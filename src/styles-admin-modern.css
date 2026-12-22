@@ -591,3 +591,8 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid #cbd5e1; border
 .kf-suggest .seo-ideas { margin: 0; }
 .kf-suggest .seo-ideas button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kf-suggest .seo-ideas .kf-all { border-style: solid; border-color: #fdba74; background: #fff7ed; color: #c2410c; font-weight: 700; }
+.private-tag { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #eef2ff; color: #4338ca; font-size: 10.5px; font-style: normal; font-weight: 700; }
+.profit-line { font-size: 12.5px; font-weight: 700; }
+.profit-line.gain { color: #15803d; }
+.profit-line.even { color: #b45309; }
+.profit-line.loss { color: #dc2626; }

@@ -212,6 +212,12 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
           if (!Array.isArray(p.gallery) || p.gallery.length > 8) throw new Error('A product can have up to 8 more pictures');
           details.gallery = [...new Set(p.gallery.map((link) => httpsUrl(link)).filter(Boolean))];
         }
+        if (Object.hasOwn(p, 'unit_cost')) {
+          const cost = p.unit_cost === null || p.unit_cost === '' ? null : Number(p.unit_cost);
+          if (cost !== null && (!Number.isFinite(cost) || cost < 0 || cost > 1e12 || Math.round(cost * 100) !== cost * 100))
+            throw new Error('Enter a valid purchase cost');
+          details.unit_cost = cost;
+        }
         if (Object.hasOwn(p, 'attribute_value_ids')) {
           const values = p.attribute_value_ids;
           if (!Array.isArray(values) || values.length > 200 || values.some((id) =>

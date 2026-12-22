@@ -133,9 +133,22 @@ const slugify = (text) => String(text || '').toLowerCase().normalize('NFKD').rep
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
 const plainText = (text) => String(text || '').replace(/^#+\s*/gm, '').replace(/^[-*•]\s+/gm, '').replace(/\s+/g, ' ').trim();
 
+// What the shop paid for one unit. Only staff who may see costs get this box; customers never see it.
+function PurchaseCost({ cost, price, onChange }) {
+  const value = cost === '' || cost == null ? null : Number(cost);
+  const profit = value !== null && price > 0 ? price - value : null;
+  const margin = profit !== null ? Math.round((profit / price) * 100) : null;
+  return <label className="field purchase-cost"><span>Purchase cost (BDT) <em className="private-tag">Private</em></span>
+    <input type="number" min="0" step="0.01" value={cost ?? ''} placeholder="What you paid for one unit" onChange={(event) => onChange(event.target.value)} />
+    {profit === null ? <small className="muted">Used for profit in Reports. Only staff who manage costs see it.</small>
+      : <small className={`profit-line ${profit < 0 ? 'loss' : profit === 0 ? 'even' : 'gain'}`}>
+        {profit < 0 ? `Loss ৳${Math.abs(profit).toLocaleString('en-IN')} per unit — the price is below the cost.` : `Profit ৳${profit.toLocaleString('en-IN')} per unit (${margin}% margin)`}</small>}
+  </label>;
+}
+
 const Required = () => <b className="field-required" title="Required" aria-hidden="true"> *</b>;
 
-function ProductEditor({ product, groups, brands, attributes = [], upload, existing, busy, error, onChange, onClose, onSave }) {
+function ProductEditor({ costAllowed, product, groups, brands, attributes = [], upload, existing, busy, error, onChange, onClose, onSave }) {
   const dialog = useRef(null);
   const [idTouched, setIdTouched] = useState(existing);
   const categories = groups.find(({ id }) => id === product.group_id)?.categories || [];
@@ -205,6 +218,7 @@ function ProductEditor({ product, groups, brands, attributes = [], upload, exist
               <label className="field"><span>Regular price (before discount)</span>
                 <input type="number" min="0.01" step="0.01" value={product.compare_at_price ?? ''} placeholder="Optional" onChange={(event) => onChange('compare_at_price', event.target.value)} />
                 <small className="muted">{off ? `Shows as ${off}% off and in Offers.` : 'Set it above the price to show a discount.'}</small></label>
+              {costAllowed && <PurchaseCost cost={product.unit_cost} price={price} onChange={(value) => onChange('unit_cost', value)} />}
             </section>
             <section className="editor-card">
               <h3>Inventory</h3>
@@ -368,6 +382,8 @@ export default function Admin() {
   const save = () => run(async () => {
     const edit = editor.product;
     const product = { ...edit, id: edit.id.trim(), name: edit.name.trim(), price: Number(edit.price), stock: Number(edit.stock) };
+    if (editor.costAllowed) product.unit_cost = edit.unit_cost === '' || edit.unit_cost == null ? null : Number(edit.unit_cost);
+    else delete product.unit_cost;
     if (!product.id || !product.name) throw Error('Product ID and name required');
     if (!editor.existing && products.some((item) => item.id === product.id)) throw Error('This product ID already exists. Open the existing product to edit it.');
     await request(token, 'admin.product.upsert', { product, create_only: !editor.existing, expected_stock: editor.originalStock });
@@ -445,7 +461,11 @@ export default function Admin() {
   const openEditor = (product) => {
     setError('');
     setNotice('');
-    setEditor({ existing: Boolean(product), originalStock: product?.stock, product: product ? { ...product, active: !!product.active } : { ...emptyProduct } });
+    setEditor({ existing: Boolean(product), originalStock: product?.stock, product: product ? { ...product, active: !!product.active, unit_cost: '' } : { ...emptyProduct, unit_cost: '' } });
+    // Purchase cost is private: it loads only for staff allowed to see costs, and the box stays hidden otherwise.
+    const id = product?.id || '__new_product__';
+    commerce('purchaseCosts', { ids: [id] }).then((costs) => setEditor((current) => current && (current.product.id === id || (!product && !current.existing))
+      ? { ...current, costAllowed: true, product: { ...current.product, unit_cost: costs[id] ?? '' } } : current)).catch(() => {});
   };
 
   if (!ready) return <div className="console-gate">
@@ -716,7 +736,7 @@ export default function Admin() {
         close={() => setPreview('')} call={commerce} onShipmentSaved={() => run(() => refresh())} statuses={statuses} updateStatus={updateStatus} busy={busy} />}
     </main>
 
-    {editor && <ProductEditor product={editor.product} groups={store.groups} brands={store.brands} attributes={store.attributes} upload={upload} existing={editor.existing} busy={busy} error={error}
+    {editor && <ProductEditor costAllowed={editor.costAllowed} product={editor.product} groups={store.groups} brands={store.brands} attributes={store.attributes} upload={upload} existing={editor.existing} busy={busy} error={error}
       onChange={(key, value) => setEditor((current) => ({ ...current, product: { ...current.product, ...(key === 'group_id' ? { category_id: '' } : {}), [key]: value } }))}
       onClose={() => { setEditor(null); setError(''); }} onSave={save} />}
   </div>;

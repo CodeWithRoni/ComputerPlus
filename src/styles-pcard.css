@@ -206,3 +206,7 @@
   .retail-header-v2 .retail-theme-toggle { grid-column: 2; grid-row: 1; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #f4f7fb; }
   .live-results { position: fixed; top: calc(var(--mobile-header-height, 56px) + 56px); left: 8px; right: 8px; max-height: calc(100vh - 140px); }
 }
+
+/* Wider product cards: about 5 across on the homepage, 4 beside the filters */
+.grid.retail-product-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); gap: 18px; }
+@media (max-width: 760px) { .grid.retail-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
