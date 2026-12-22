@@ -272,3 +272,56 @@
 .pcard.pcard .pcard-cart svg { width: 19px; height: 19px; }
 .pcard.pcard .pcard-cart:hover { color: #f05a22; border-color: #f05a22; background: color-mix(in srgb, #f05a22 8%, var(--panel)); }
 .pcard.pcard .pcard-cart:active { transform: scale(.92); }
+
+/* Footer */
+.retail-shell .store-footer.store-footer-v2 { position: relative; margin-top: 48px; padding: 0; border: 0; background: radial-gradient(900px 300px at 85% 0%, rgb(240 90 34 / 12%), transparent 60%), linear-gradient(180deg, #0c1a3a, #08132b); color: #aab8cc; }
+.store-footer-v2::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, transparent, #f05a22 20%, #ff8a3d 50%, #f05a22 80%, transparent); }
+.retail-shell .store-footer-v2 .store-footer-inner { padding-block: 0 env(safe-area-inset-bottom, 0px); text-align: left; }
+.sf-grid { display: grid; grid-template-columns: minmax(260px, 1.5fr) minmax(150px, 1fr) minmax(150px, 1fr) minmax(250px, 1.25fr); gap: 40px 48px; padding: 56px 0 44px; }
+.store-footer-v2 h2 { position: relative; margin: 6px 0 22px; padding-bottom: 12px; color: #fff; font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.store-footer-v2 h2::after { content: ''; position: absolute; left: 0; bottom: 0; width: 28px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #f05a22, #ff8a3d); }
+.sf-brand .retail-footer-logo { height: 42px; max-width: 220px; margin-bottom: 16px; }
+.sf-company { display: block; margin-bottom: 14px; color: #fff; font-size: 22px; }
+.sf-about { max-width: 340px; margin: 0 0 20px; color: #9fb0c6; font-size: 14px; line-height: 1.65; }
+.sf-contact { display: grid; gap: 12px; margin: 0 0 22px; padding: 0; list-style: none; font-size: 14px; }
+.sf-contact li { display: flex; align-items: flex-start; gap: 12px; }
+.sf-ico { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 9px; background: rgb(255 255 255 / 6%); border: 1px solid rgb(255 255 255 / 8%); color: #ff8a3d; }
+.sf-contact address, .sf-contact a { padding-top: 6px; font-style: normal; line-height: 1.5; overflow-wrap: anywhere; }
+.retail-shell .store-footer-v2 .sf-contact a { color: #d6e0ee; }
+.retail-shell .store-footer-v2 .sf-contact a:hover { color: #ff8a3d; }
+.sf-socials { display: flex; flex-wrap: wrap; gap: 10px; }
+.retail-shell .store-footer-v2 .sf-socials a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: rgb(255 255 255 / 7%); border: 1px solid rgb(255 255 255 / 10%); color: #e2e8f0; transition: transform .2s, background-color .2s, border-color .2s; }
+.retail-shell .store-footer-v2 .sf-socials a:hover { transform: translateY(-3px); background: #f05a22; border-color: #f05a22; color: #fff; }
+.retail-shell .store-footer-v2 .sf-socials a[data-net="facebook"]:hover { background: #1877f2; border-color: #1877f2; }
+.retail-shell .store-footer-v2 .sf-socials a[data-net="whatsapp"]:hover { background: #25d366; border-color: #25d366; }
+.retail-shell .store-footer-v2 .sf-socials a[data-net="youtube"]:hover { background: #ff0033; border-color: #ff0033; }
+.sf-links { display: grid; gap: 12px; font-size: 14.5px; }
+.retail-shell .store-footer-v2 .sf-links a { position: relative; justify-self: start; color: #b6c3d6; transition: color .2s, transform .2s; }
+.retail-shell .store-footer-v2 .sf-links a::before { content: ''; position: absolute; left: -14px; top: 50%; width: 6px; height: 6px; border-radius: 50%; background: #f05a22; opacity: 0; transform: translateY(-50%) scale(.4); transition: opacity .2s, transform .2s; }
+.retail-shell .store-footer-v2 .sf-links a:hover { color: #fff; transform: translateX(6px); }
+.retail-shell .store-footer-v2 .sf-links a:hover::before { opacity: 1; transform: translateY(-50%) scale(1); }
+.sf-support { display: grid; align-content: start; gap: 12px; }
+.sf-support h2 { margin-bottom: 10px; }
+.retail-shell .store-footer-v2 .sf-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid rgb(255 255 255 / 10%); border-radius: 14px; background: rgb(255 255 255 / 4%); color: #fff; transition: border-color .2s, background-color .2s, transform .2s; }
+.retail-shell .store-footer-v2 .sf-card:hover { border-color: #f05a22; background: rgb(240 90 34 / 10%); transform: translateY(-2px); }
+.sf-card-ico { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 11px; background: linear-gradient(135deg, #ff8a3d, #f05a22); color: #fff; box-shadow: 0 6px 14px rgb(240 90 34 / 30%); }
+.sf-card > span:nth-child(2) { flex: 1; min-width: 0; }
+.sf-card small { display: block; color: #9fb0c6; font-size: 11.5px; }
+.sf-card strong { display: block; color: #fff; font-size: 15px; }
+.sf-arrow { color: #ff8a3d; font-size: 18px; transition: transform .2s; }
+.sf-card:hover .sf-arrow { transform: translateX(4px); }
+.sf-apps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+.sf-apps small { flex-basis: 100%; color: #9fb0c6; }
+.retail-shell .store-footer-v2 .sf-app { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid rgb(255 255 255 / 16%); border-radius: 10px; color: #fff; font-size: 13px; font-weight: 600; }
+.retail-shell .store-footer-v2 .sf-app:hover { border-color: #f05a22; }
+.sf-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 20px 0 24px; border-top: 1px solid rgb(255 255 255 / 9%); color: #8b9bb2; font-size: 13px; }
+.sf-pay { display: flex; flex-wrap: wrap; gap: 8px; }
+.sf-pay span { padding: 4px 10px; border: 1px solid rgb(255 255 255 / 12%); border-radius: 999px; background: rgb(255 255 255 / 4%); color: #cbd5e1; font-size: 11.5px; font-weight: 600; }
+.retail-shell .store-footer-v2 .sf-powered { color: #8b9bb2; }
+@media (max-width: 1100px) { .sf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .sf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 20px; padding: 40px 0 28px; }
+  .sf-brand, .sf-support { grid-column: 1 / -1; }
+  .sf-bottom { flex-direction: column; text-align: center; }
+  .retail-shell .store-footer-v2 { margin-top: 32px; }
+}
