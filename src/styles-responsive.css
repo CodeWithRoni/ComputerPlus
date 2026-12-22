@@ -105,3 +105,10 @@
 }
 .retail-shell .spec-table .spec-value { white-space: pre-line; }
 .retail-shell .spec-table tbody + tbody .spec-group th { padding-top: 16px; }
+/* Card footer always spans the card, so the compare button lines up on every card (in or out of stock) */
+.pcard.pcard .pcard-foot { align-self: stretch; width: 100%; box-sizing: border-box; margin-top: auto; grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
+.pcard.pcard .pcard-pricing { width: 100%; }
+.pcard.pcard .pcard-actions { width: 100%; align-items: center; }
+.pcard.pcard .pcard-soldout { flex: 1; min-width: 0; height: 40px; }
+.pcard.pcard .pcard-actions .pcard-compare { margin-left: auto; }
+.pcard.pcard .pcard-soldout { display: flex; align-items: center; } .pcard.pcard .pcard-soldout > * { margin: 0; align-self: center; }
