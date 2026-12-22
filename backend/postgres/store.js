@@ -146,7 +146,18 @@ export async function storeData(action, payload, customerId) {
           from order_items i join orders o on o.order_no = i.order_no left join products p on p.id = i.product_id
           where o.status = 'delivered' group by i.product_id order by sold desc, total desc, i.product_id limit 5`),
       ]);
-      return { daily, customerCount: customers.count, topCustomers, topProducts };
+      // For the overview's breakdowns: payment method and delivery zone, sales by category, and new customers
+      // (the day of each phone number's first order). Cancelled orders are left out.
+      const [mix, categories, newCustomers] = await Promise.all([
+        query(pool, `select ${dhakaDay} as day, o.payment, o.area, count(*)::int as count, sum(o.total) as total
+          from orders o where o.status <> 'cancelled' group by 1, 2, 3 order by 1`),
+        query(pool, `select ${dhakaDay} as day, coalesce(g.name, 'Other') as name, sum(i.total) as total, sum(i.qty) as qty
+          from order_items i join orders o on o.order_no = i.order_no left join products p on p.id = i.product_id
+          left join product_groups g on g.id = p.group_id where o.status <> 'cancelled' group by 1, 2 order by 1`),
+        query(pool, `select to_char(first at time zone 'Asia/Dhaka', 'YYYY-MM-DD') as day, count(*)::int as count
+          from (select min(created_at) as first from orders where status <> 'cancelled' group by phone) f group by 1 order by 1`),
+      ]);
+      return { daily, customerCount: customers.count, topCustomers, topProducts, mix, categories, newCustomers };
     }
     case 'admin_orders':
       return query(pool, `select o.order_no, o.name, o.phone, o.address, o.area, o.payment, o.payment_status, o.delivery,

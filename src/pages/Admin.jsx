@@ -656,7 +656,8 @@ export default function Admin() {
 
       {workspacePage ? <AdminWorkspace key={tab} tab={tab} token={token} request={request} />
         : ['ledger', 'gateways', 'shipping', 'cache'].includes(tab) ? <>{tab === 'gateways' && <AdminSslcommerz call={adminCall} />}<AdminUtilities key={tab} tab={tab} orders={orders} busy={busy} save={(action, draft) => changeStore(action, draft, 'Checkout settings saved')} /></>
-        : tab === 'overview' ? <AdminOverview Icon={Icon} analytics={analytics} lowStock={lowStock}
+        : tab === 'overview' ? <AdminOverview Icon={Icon} analytics={analytics} lowStock={lowStock} orders={orders}
+          openOrder={(no) => { switchSection('orders'); setPreview(no); }}
           openOrders={(filter = 'all', start = '', end = '') => {
             switchSection('orders'); setOrderFilter(filter); setFrom(start); setTo(end);
           }}
