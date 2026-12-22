@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { RetailIcon } from './retail';
-import { brandIcon, brandLogo, brandName } from '../lib/brand';
+import { brandTile, brandLogo, brandName } from '../lib/brand';
 import { CartIcon, SearchIcon } from './ui';
 import { useCompare } from '../lib/compare';
 
@@ -89,7 +89,7 @@ export default function StoreHeader({ settings, name, departments, q, setQ, sear
       </button>
       <Link to="/" className="brand retail-brand" aria-label={`${name} home`}>
         {logo ? <img className="retail-header-logo" src={logo} alt="" /> : <>
-          <img className="retail-brand-mark" src={brandIcon} alt="" width="42" height="42" />
+          <img className="retail-brand-mark" src={brandTile} alt="" width="42" height="42" />
           <span className="retail-brand-name">{name}</span>
         </>}
       </Link>
