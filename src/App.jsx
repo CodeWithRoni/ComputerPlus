@@ -28,6 +28,7 @@ import './styles-retail.css';
 import './styles-features.css';
 import './styles-design.css';
 import './styles-motion.css';
+import './styles-pcard.css';
 
 export default function App() {
   return <BrowserRouter><Shell /></BrowserRouter>;

@@ -1,0 +1,105 @@
+/* Product card — modern look for the shop (light and dark). Loaded last, so it wins over older card rules. */
+.pcard.pcard {
+  --pc-accent: #f05a22;
+  --pc-accent-2: #ff8a3d;
+  --pc-radius: 16px;
+  position: relative; display: flex; flex-direction: column; min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: var(--pc-radius);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 96%, #fff 4%), var(--panel));
+  box-shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 4px 14px rgb(16 24 40 / 5%);
+  overflow: hidden; isolation: isolate;
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1), box-shadow .28s, border-color .28s;
+}
+.pcard.pcard::after {
+  content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
+  padding: 1.5px; background: linear-gradient(140deg, var(--pc-accent), transparent 40%, transparent 60%, var(--pc-accent-2));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: 0; transition: opacity .28s;
+}
+.pcard.pcard:hover { transform: translateY(-5px); border-color: transparent; box-shadow: 0 18px 40px rgb(16 24 40 / 16%), 0 6px 14px rgb(240 90 34 / 10%); }
+.pcard.pcard:hover::after { opacity: 1; }
+.pcard.pcard > a { display: flex; flex-direction: column; flex: 1; color: inherit; text-decoration: none; }
+
+/* Picture: a white tile inset in the card, so product photos look clean in the dark theme too */
+.pcard .pcard-media { position: relative; margin: 8px 8px 0; border-radius: 12px; overflow: hidden; background: radial-gradient(120% 90% at 50% 40%, #fff 60%, #f3f5f8); }
+.pcard .pcard-media .photo { aspect-ratio: 1; background: transparent; }
+.pcard .pcard-media .photo img { width: 100%; height: 100%; object-fit: contain; padding: 12%; mix-blend-mode: multiply; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+.pcard.pcard:hover .pcard-media .photo img { transform: scale(1.07); }
+.pcard-flag { position: absolute; inset: auto 8px 8px; padding: 5px; border-radius: 8px; background: rgb(15 23 42 / 78%); color: #fff; font-size: 11.5px; font-weight: 700; text-align: center; backdrop-filter: blur(4px); }
+.pcard.pcard-out .photo { opacity: .55; filter: grayscale(.4); }
+
+/* Discount badge and wishlist */
+.pcard.pcard .pcard-save {
+  position: absolute; z-index: 4; top: 16px; left: 16px; display: inline-flex; align-items: center;
+  padding: 4px 9px; border-radius: 999px; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .01em;
+  background: linear-gradient(135deg, var(--pc-accent), #e11d48); box-shadow: 0 4px 12px rgb(240 90 34 / 35%);
+}
+.pcard.pcard .pcard-save b { margin: 0; }
+.pcard.pcard .favorite-btn {
+  position: absolute; z-index: 4; top: 14px; right: 14px; width: 34px; height: 34px; display: grid; place-items: center;
+  border: 1px solid rgb(15 23 42 / 8%); border-radius: 50%; background: rgb(255 255 255 / 92%); color: #64748b;
+  box-shadow: 0 4px 12px rgb(15 23 42 / 12%); backdrop-filter: blur(6px); cursor: pointer;
+  opacity: 0; transform: translateY(-4px) scale(.9); transition: opacity .2s, transform .2s, color .2s;
+}
+.pcard.pcard:hover .favorite-btn, .pcard.pcard .favorite-btn:focus-visible, .pcard.pcard .favorite-btn.liked { opacity: 1; transform: none; }
+@media (hover: none) { .pcard.pcard .favorite-btn { opacity: 1; transform: none; } }
+.pcard.pcard .favorite-btn:hover { color: #e11d48; }
+.pcard.pcard .favorite-btn.liked { color: #e11d48; background: #fff1f2; }
+
+/* Text */
+.pcard.pcard .pcard-body { display: flex; flex-direction: column; gap: 5px; flex: 1; padding: 12px 14px 6px; }
+.pcard.pcard .pcard-brand { display: inline-flex; align-items: center; gap: 6px; color: var(--pc-accent); font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.pcard.pcard .pcard-brand::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.pcard.pcard .pcard-name { color: var(--text); font-size: 14.5px; font-weight: 700; line-height: 1.38; letter-spacing: -.005em; -webkit-line-clamp: 2; transition: color .2s; }
+.pcard.pcard:hover .pcard-name { color: var(--pc-accent); }
+.pcard.pcard .pcard-features { display: grid; gap: 3px; margin: 4px 0 0; padding: 0; border: 0; list-style: none; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.pcard.pcard .pcard-features li { position: relative; padding-left: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard.pcard .pcard-features li::before { content: ''; position: absolute; left: 2px; top: .55em; width: 6px; height: 6px; border-radius: 2px; background: color-mix(in srgb, var(--pc-accent) 55%, transparent); }
+.pcard.pcard .pcard-features span { color: var(--text); opacity: .75; font-weight: 600; }
+.pcard.pcard .pcard-features span::after { content: ':'; }
+
+/* Price and buttons */
+.pcard.pcard .pcard-foot { display: grid; gap: 10px; margin: 0; padding: 10px 14px 14px; border: 0; }
+.pcard-pricing { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding-top: 10px; border-top: 1px dashed color-mix(in srgb, var(--line) 90%, transparent); }
+.pcard.pcard .pcard-pricing .price { color: var(--text); font-size: 19px; font-weight: 800; letter-spacing: -.02em; text-align: left; }
+.pcard.pcard .pcard-pricing .retail-previous-price { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.pcard-saving { flex-basis: 100%; color: #16a34a; font-size: 11.5px; font-weight: 700; }
+[data-theme='dark'] .pcard-saving, :root:not([data-theme='light']) .pcard-saving { color: #4ade80; }
+.pcard-actions { display: flex; gap: 8px; }
+.pcard.pcard .pcard-actions .pcard-buy {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 40px; min-width: 0; padding: 0 12px;
+  border: 0; border-radius: 11px; color: #fff; font-size: 13.5px; font-weight: 700;
+  background: linear-gradient(135deg, var(--pc-accent-2), var(--pc-accent)); background-size: 150% 150%; background-position: 0 0;
+  box-shadow: 0 6px 16px rgb(240 90 34 / 28%), inset 0 1px 0 rgb(255 255 255 / 25%);
+  transition: background-position .35s, box-shadow .25s, transform .15s;
+}
+.pcard.pcard .pcard-actions .pcard-buy:hover { background-position: 100% 100%; color: #fff; box-shadow: 0 10px 22px rgb(240 90 34 / 38%), inset 0 1px 0 rgb(255 255 255 / 25%); }
+.pcard.pcard .pcard-actions .pcard-buy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcard.pcard .pcard-actions .pcard-buy svg { flex: none; width: 17px; height: 17px; }
+.pcard.pcard .pcard-soldout { flex: 1; display: flex; align-items: center; justify-content: center; height: 40px; border-radius: 11px; background: var(--panel-2); }
+.pcard.pcard .pcard-compare {
+  flex: none; position: relative; width: 40px; height: 40px; padding: 0; display: grid; place-items: center;
+  border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2); color: var(--muted); font-size: 0; cursor: pointer;
+  transition: color .2s, border-color .2s, background-color .2s;
+}
+.pcard.pcard .pcard-compare > span[aria-hidden] { display: none; }
+.pcard.pcard .pcard-compare::before {
+  content: ''; width: 18px; height: 18px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v16M17 4v16M3 8l4-4 4 4M13 16l4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v16M17 4v16M3 8l4-4 4 4M13 16l4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.pcard.pcard .pcard-compare:hover { color: var(--pc-accent); border-color: var(--pc-accent); }
+.pcard.pcard .pcard-compare[aria-pressed="true"] { color: #fff; border-color: var(--pc-accent); background: var(--pc-accent); }
+
+@media (max-width: 520px) {
+  .pcard.pcard .pcard-body { padding: 10px 11px 4px; }
+  .pcard.pcard .pcard-foot { padding: 8px 11px 11px; }
+  .pcard.pcard .pcard-name { font-size: 13.5px; }
+  .pcard.pcard .pcard-pricing .price { font-size: 17px; }
+  .pcard.pcard .pcard-actions .pcard-buy span { display: none; }
+  .pcard.pcard .pcard-features { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pcard.pcard, .pcard.pcard:hover, .pcard.pcard .pcard-media .photo img { transition: none; transform: none; }
+}

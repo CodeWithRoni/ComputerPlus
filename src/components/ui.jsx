@@ -48,7 +48,7 @@ export function CompareButton({ p, className = '' }) {
   const on = useCompare((s) => s.ids.includes(p.id));
   const toggle = useCompare((s) => s.toggle);
   const toast = useShop((s) => s.toast);
-  return <button type="button" className={`compare-toggle ${className}`} aria-pressed={on} onClick={() => {
+  return <button type="button" className={`compare-toggle ${className}`} aria-pressed={on} title={on ? 'Remove from compare' : 'Add to compare'} onClick={() => {
     const problem = toggle(p.id);
     if (problem) toast(problem, 'err');
   }}><span aria-hidden="true">{on ? '✓' : '+'}</span> {on ? 'Added to compare' : 'Compare'}<span className="sr-only">: {p.name}</span></button>;
@@ -68,23 +68,34 @@ export function ProductCard({ p, brand, currency }) {
   const features = keyFeatures(p, attributes);
   return (
     <article className={`pcard${p.in_stock ? '' : ' pcard-out'}`}>
-      {off && <span className="pcard-save">Save {money(off.amount, currency)} <b>-{off.percent}%</b></span>}
-      <button type="button" className={`favorite-btn ${liked?'liked':''}`} onClick={()=>toggle(p.id)} aria-label={liked?'Remove from wishlist':'Add to wishlist'} aria-pressed={liked}>{liked?'♥':'♡'}</button>
+      {off && <span className="pcard-save" title={`Save ${money(off.amount, currency)}`}><b>-{off.percent}%</b><span className="sr-only">, save {money(off.amount, currency)}</span></span>}
+      <button type="button" className={`favorite-btn ${liked?'liked':''}`} onClick={()=>toggle(p.id)} aria-label={liked?'Remove from wishlist':'Add to wishlist'} aria-pressed={liked}>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.8 4 7.4 4c2 0 3.5 1.1 4.6 2.7C13.1 5.1 14.6 4 16.6 4c3.6 0 6 3.6 4.7 7.1-1.8 4.8-9.3 9.4-9.3 9.4z" fill={liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+      </button>
       <Link to={`/p/${p.id}`} aria-label={p.name}>
-        <Photo product={p} width={400} />
+        <div className="pcard-media">
+          <Photo product={p} width={400} />
+          {!p.in_stock && <span className="pcard-flag">Out of stock</span>}
+        </div>
         <div className="pcard-body">
           {brand && <span className="pcard-brand">{brand}</span>}
           <span className="pcard-name">{p.name}</span>
-          {features.length > 0 && <ul className="pcard-features">{features.map(([name, value]) => <li key={name}><span>{name}:</span> {value}</li>)}</ul>}
+          {features.length > 0 && <ul className="pcard-features">{features.map(([name, value]) => <li key={name}><span>{name}</span> {value}</li>)}</ul>}
           <RatingLine p={p} />
         </div>
       </Link>
       <div className="pcard-foot">
-        <span className="price">{money(p.price, currency)} {isOffer(p) && <s className="retail-previous-price">{money(p.compare_at_price, currency)}</s>}{p.decimal ? <small className="muted"> / {p.unit}</small> : null}</span>
-        {p.in_stock
-          ? <button type="button" className="btn btn-primary pcard-buy" onClick={() => add(p, 1)} aria-label={`Add ${p.name} to cart`}><CartIcon /> Add to cart</button>
-          : <span className="pcard-soldout"><StockBadge p={p} /></span>}
-        <CompareButton p={p} />
+        <div className="pcard-pricing">
+          <span className="price">{money(p.price, currency)}{p.decimal ? <small className="muted"> / {p.unit}</small> : null}</span>
+          {isOffer(p) && <s className="retail-previous-price">{money(p.compare_at_price, currency)}</s>}
+          {off && <small className="pcard-saving">Save {money(off.amount, currency)}</small>}
+        </div>
+        <div className="pcard-actions">
+          {p.in_stock
+            ? <button type="button" className="btn btn-primary pcard-buy" onClick={() => add(p, 1)} aria-label={`Add ${p.name} to cart`}><CartIcon /> <span>Add to cart</span></button>
+            : <span className="pcard-soldout"><StockBadge p={p} /></span>}
+          <CompareButton p={p} className="pcard-compare" />
+        </div>
       </div>
     </article>
   );
