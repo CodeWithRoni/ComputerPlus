@@ -1,0 +1,54 @@
+/* Screen sizes: comfortable side space on every screen, a product page that fits a laptop screen,
+   and one-line navigation. Loaded last. */
+
+/* Page width: up to 1340px of content, with side space that grows with the screen */
+.retail-shell .wrap { max-width: calc(1340px + 2 * clamp(16px, 3vw, 40px)); padding-inline: clamp(16px, 3vw, 40px); }
+
+/* Category bar: always one line on desktop; extra departments are hidden (see StoreHeader) */
+@media (min-width: 901px) {
+  .retail-header .retail-nav .wrap { flex-wrap: nowrap; }
+  .retail-nav-group[data-overflow] { display: none; }
+  .retail-header .retail-nav .retail-nav-group { flex: none; min-width: auto; }
+  .retail-header .retail-nav .retail-nav-label { overflow: visible; text-overflow: clip; white-space: nowrap; }
+}
+
+/* Product page: picture column sized to the screen, details beside it */
+.retail-shell .pdp { grid-template-columns: minmax(280px, min(42%, 500px)) minmax(0, 1fr); gap: clamp(22px, 3vw, 44px); padding: clamp(16px, 2vw, 28px); }
+.retail-shell .pdp .gallery { position: sticky; top: 132px; align-self: start; }
+.retail-shell .pdp .gallery > .photo { aspect-ratio: 1; max-height: min(500px, calc(100vh - 220px)); margin-inline: auto; border-radius: 14px; }
+.retail-shell .pdp .gallery > .photo img { object-fit: contain; }
+.retail-shell .pdp-info { container-type: inline-size; min-width: 0; }
+.retail-shell .pdp-info h1 { font-size: clamp(22px, 2vw, 30px); line-height: 1.2; }
+@container (max-width: 560px) {
+  .pdp-pricebox { display: grid; grid-template-columns: 1fr 1fr; }
+  .pdp-pricebox > .pdp-pricebox-off { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; border-left: 0 !important; border-top: 1px dashed color-mix(in srgb, var(--line) 90%, transparent); }
+  .pdp-pricebox-off span { margin-top: 0; }
+  .pdp-pricebox:not(:has(.pdp-pricebox-old)) { grid-template-columns: 1fr; }
+}
+@container (max-width: 400px) {
+  .pdp-pricebox .pdp-price { font-size: 24px; white-space: nowrap; }
+  .pdp-pricebox-old s { font-size: 16px; }
+  .pdp-pricebox > div { padding: 12px 14px; }
+}
+@media (max-width: 860px) {
+  .retail-shell .pdp { grid-template-columns: minmax(0, 1fr); }
+  .retail-shell .pdp .gallery { position: static; max-width: 520px; width: 100%; margin-inline: auto; }
+  .retail-shell .pdp .gallery > .photo { max-height: none; }
+}
+
+/* Laptops (1100–1440px): slightly smaller headings and hero */
+@media (max-width: 1440px) {
+  .retail-shell .page-title h1, .retail-shell .section-title h2 { font-size: clamp(24px, 2.2vw, 32px); }
+}
+
+/* Header between tablet and laptop: keep everything on one line */
+@media (min-width: 901px) and (max-width: 1180px) {
+  .retail-header-v2 .retail-quick-action small { display: none; }
+  .retail-header-v2 .retail-dock .icon-btn { width: 38px; height: 38px; }
+}
+
+/* Phones and tablets: compare is in the bottom bar and product pages, not the top bar */
+@media (max-width: 900px) {
+  .retail-header-v2 .retail-dock .retail-top-compare { display: none; }
+}
+.pcard.pcard .pcard-soldout { background: transparent; justify-content: flex-start; }

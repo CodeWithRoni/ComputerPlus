@@ -31,6 +31,24 @@ export default function StoreHeader({ settings, name, departments, q, setQ, sear
   const menuToggle = useRef(null);
   const searchToggle = useRef(null);
   const searchInput = useRef(null);
+  const navWrap = useRef(null);
+  // On desktop the category bar stays one line: departments that do not fit are hidden
+  // (they are still in the "All products" menu). Phones use the slide-in menu instead.
+  useEffect(() => {
+    const wrap = navWrap.current;
+    if (!wrap || typeof ResizeObserver === 'undefined') return undefined;
+    const fit = () => {
+      const items = [...wrap.querySelectorAll(':scope > .retail-nav-group')];
+      items.forEach((item) => item.removeAttribute('data-overflow'));
+      if (window.matchMedia('(max-width: 900px)').matches) return;
+      const right = wrap.getBoundingClientRect().right - parseFloat(getComputedStyle(wrap).paddingRight || 0);
+      items.forEach((item) => { if (item.getBoundingClientRect().right > right + 1) item.setAttribute('data-overflow', ''); });
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(wrap);
+    return () => observer.disconnect();
+  }, [groups.length]);
   // Close the header's menus when the page changes (the header itself stays, so it never blinks).
   const { key: pageKey } = useLocation();
   useEffect(() => { setExpanded({}); setDismissed(false); setSearchOpen(false); }, [pageKey]);
@@ -136,7 +154,7 @@ export default function StoreHeader({ settings, name, departments, q, setQ, sear
     </div>
     {menuOpen && <button type="button" className="retail-drawer-backdrop" aria-label="Close categories" tabIndex={-1} onClick={closeMenu} />}
     <nav id="store-categories" className={`retail-nav ${menuOpen ? 'menu-open' : ''}`} aria-label="Product categories" data-dismissed={dismissed} onPointerMove={() => dismissed && setDismissed(false)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDismissed(false); }}>
-      <div className="wrap">
+      <div className="wrap" ref={navWrap}>
         <Link to="/products" className="retail-all"><RetailIcon name="menu" size={17} /> All products</Link>
         {departments.map(({ id, name, to }, index) => {
           const categories = groups.find((group) => group.id === id)?.categories || [];

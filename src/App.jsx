@@ -29,6 +29,7 @@ import './styles-features.css';
 import './styles-design.css';
 import './styles-motion.css';
 import './styles-pcard.css';
+import './styles-responsive.css';
 
 export default function App() {
   return <BrowserRouter><Shell /></BrowserRouter>;
