@@ -562,3 +562,5 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid #cbd5e1; border
 .seo-checks summary { display: flex; align-items: center; gap: 10px; }
 .seo-checks-bar { display: inline-block; width: 90px; height: 6px; border-radius: 99px; background: #eef2f7; overflow: hidden; }
 .seo-checks-bar i { display: block; height: 100%; background: linear-gradient(90deg, #f97316, #16a34a); transition: width .4s; }
+.field-required { color: #dc2626; font-weight: 700; }
+.console-sheet-form :where(input, select):user-invalid { border-color: #f87171; box-shadow: 0 0 0 3px rgba(248, 113, 113, .15); }

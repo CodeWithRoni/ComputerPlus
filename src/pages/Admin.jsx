@@ -132,6 +132,8 @@ const slugify = (text) => String(text || '').toLowerCase().normalize('NFKD').rep
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
 const plainText = (text) => String(text || '').replace(/^#+\s*/gm, '').replace(/^[-*•]\s+/gm, '').replace(/\s+/g, ' ').trim();
 
+const Required = () => <b className="field-required" title="Required" aria-hidden="true"> *</b>;
+
 function ProductEditor({ product, groups, brands, attributes = [], upload, existing, busy, error, onChange, onClose, onSave }) {
   const dialog = useRef(null);
   const [idTouched, setIdTouched] = useState(existing);
@@ -144,7 +146,7 @@ function ProductEditor({ product, groups, brands, attributes = [], upload, exist
   const price = Number(product.price) || 0;
   const regular = Number(product.compare_at_price) || 0;
   const off = regular > price && price > 0 ? Math.round((1 - price / regular) * 100) : 0;
-  const field = (key, label, props = {}) => <label className="field"><span>{label}</span>
+  const field = (key, label, props = {}) => <label className="field"><span>{label}{props.required && <Required />}</span>
     <input value={product[key] ?? ''} onChange={(event) => onChange(key, event.target.value)} {...props} /></label>;
 
   return <dialog ref={dialog} className="console-dialog console-product-dialog console-sheet" aria-labelledby="editor-title" onCancel={(event) => {
@@ -165,7 +167,7 @@ function ProductEditor({ product, groups, brands, attributes = [], upload, exist
           <div className="editor-main">
             <section className="editor-card">
               <h3>Product details</h3>
-              <label className="field"><span>Product name</span>
+              <label className="field"><span>Product name<Required /></span>
                 <input required value={product.name ?? ''} placeholder="e.g. Lenovo LOQ 15 Gaming Laptop" onChange={(event) => {
                   onChange('name', event.target.value);
                   if (!existing && !idTouched) onChange('id', slugify(event.target.value));
@@ -196,23 +198,23 @@ function ProductEditor({ product, groups, brands, attributes = [], upload, exist
             </section>
             <section className="editor-card">
               <h3>Pricing</h3>
-              {field('price', 'Price (BDT)', { type: 'number', min: 0, step: '0.01', required: true })}
+              {field('price', 'Price (BDT)', { type: 'number', min: 1, step: '0.01', required: true })}
               <label className="field"><span>Regular price (before discount)</span>
                 <input type="number" min="0.01" step="0.01" value={product.compare_at_price ?? ''} placeholder="Optional" onChange={(event) => onChange('compare_at_price', event.target.value)} />
                 <small className="muted">{off ? `Shows as ${off}% off and in Offers.` : 'Set it above the price to show a discount.'}</small></label>
             </section>
             <section className="editor-card">
               <h3>Inventory</h3>
-              {field('sku', 'Model / SKU', { placeholder: 'e.g. 83GS00EXIN' })}
+              {field('sku', 'Model / SKU', { placeholder: 'e.g. 83GS00EXIN', required: true, maxLength: 100 })}
               {field('stock', 'Stock quantity', { type: 'number', min: 0, required: true })}
             </section>
             <section className="editor-card">
               <h3>Organisation</h3>
-              <label className="field"><span>Category</span><select value={product.group_id || ''} onChange={(event) => onChange('group_id', event.target.value)}>
-                <option value="">No category</option>{groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+              <label className="field"><span>Category<Required /></span><select required value={product.group_id || ''} onChange={(event) => onChange('group_id', event.target.value)}>
+                <option value="">Choose a category</option>{groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
               </select></label>
-              <label className="field"><span>Subcategory</span><select disabled={!product.group_id} value={product.category_id || ''} onChange={(event) => onChange('category_id', event.target.value)}>
-                <option value="">No subcategory</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+              <label className="field"><span>Subcategory{categories.length > 0 && <Required />}</span><select required={categories.length > 0} disabled={!product.group_id} value={product.category_id || ''} onChange={(event) => onChange('category_id', event.target.value)}>
+                <option value="">{!product.group_id ? 'Choose a category first' : categories.length ? 'Choose a subcategory' : 'No subcategories'}</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
               </select></label>
               <label className="field"><span>Brand</span><select value={product.brand_id || ''} onChange={(event) => onChange('brand_id', event.target.value)}>
                 <option value="">No brand</option>{brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
