@@ -70,6 +70,12 @@ let tooMany = '';
 try { await api('admin.product.upsert', { product: { ...loq, seo: { keywords: Array.from({ length: 11 }, (_, i) => `word ${i}`) } } }, T); } catch (e) { tooMany = e.message; }
 check('more than 10 related keywords are refused', /up to 10/.test(tooMany), tooMany);
 await api('admin.product.upsert', { product: { ...loq, seo: { title: 'Lenovo LOQ 15 RTX 4050 Gaming Laptop Best Price BD', description: 'Buy the Lenovo LOQ 15 with Core i5 and RTX 4050 in Bangladesh. Official warranty, fast delivery and EMI-free cash price.', keyword: 'lenovo loq 15', image_alt: 'Lenovo LOQ 15 front view' } } }, T);
+const { seo: _keepSeo, ...loqNoSeo } = loq;
+await api('admin.product.upsert', { product: { ...loqNoSeo, features: ['  Connectivity:  Wireless ', 'Connectivity: Wireless', '', 'Spill-resistant design'] } }, T);
+check('key features are saved, cleaned and sent to the shop', JSON.stringify((await api('shop.catalog')).products.find((p) => p.id === 'lenovo-loq-15').features) === '["Connectivity: Wireless","Spill-resistant design"]');
+let longFeature = '';
+try { await api('admin.product.upsert', { product: { ...loqNoSeo, features: ['x'.repeat(121)] } }, T); } catch (e) { longFeature = e.message; }
+check('a too long key feature is refused', /120 characters/.test(longFeature), longFeature);
 check('SEO fields kept when other fields are saved', (await api('admin.products', {}, T)).find((p) => p.id === 'lenovo-loq-15').seo.keyword === 'lenovo loq 15');
 let refused = '';
 try { await api('admin.product.upsert', { product: { ...loq, seo: { title: 'x'.repeat(71) } } }, T); } catch (e) { refused = e.message; }

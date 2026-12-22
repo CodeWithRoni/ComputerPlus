@@ -65,6 +65,7 @@ create table if not exists products (
 create index if not exists products_active_created on products (active, created_at desc, id);
 -- More pictures shown after the main image on the product page (HTTPS links, up to 8).
 alter table products add column if not exists gallery jsonb not null default '[]';
+alter table products add column if not exists features jsonb not null default '[]';
 alter table product_brands add column if not exists logo text not null default '';
 -- Search engine listing: title, description and focus keyword (empty = made from the product).
 alter table products add column if not exists seo jsonb not null default '{}';

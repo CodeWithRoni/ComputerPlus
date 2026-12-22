@@ -564,3 +564,30 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid #cbd5e1; border
 .seo-checks-bar i { display: block; height: 100%; background: linear-gradient(90deg, #f97316, #16a34a); transition: width .4s; }
 .field-required { color: #dc2626; font-weight: 700; }
 .console-sheet-form :where(input, select):user-invalid { border-color: #f87171; box-shadow: 0 0 0 3px rgba(248, 113, 113, .15); }
+.attribute-inline-editor { margin: 8px 0 10px; animation: pop-in .22s ease-out; }
+.attribute-option-list li.attribute-editing { display: block; padding: 4px 0; }
+
+/* Key features editor */
+.kf { display: grid; gap: 14px; }
+.kf-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.kf-head h3 { margin: 0; }
+.kf-head p { margin: 4px 0 0; color: #64748b; font-size: 13px; }
+.kf-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: kf; }
+.kf-list li { display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 10px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; transition: border-color .15s, box-shadow .15s; animation: pop-in .2s ease-out; }
+.kf-list li:focus-within { border-color: #ea580c; box-shadow: 0 0 0 3px rgba(234, 88, 12, .12); }
+.kf-check { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: #dcfce7; color: #16a34a; font-size: 12px; font-weight: 800; }
+.kf-list input { flex: 1; min-width: 0; min-height: 34px !important; padding: 4px 0 !important; border: 0 !important; box-shadow: none !important; background: transparent; font-size: 14px; }
+.kf-tools { display: flex; gap: 2px; opacity: .35; transition: opacity .15s; }
+.kf-list li:hover .kf-tools, .kf-list li:focus-within .kf-tools { opacity: 1; }
+.kf-tools button { display: grid; place-items: center; width: 28px; height: 28px; min-height: 0; padding: 0; border: 0; border-radius: 7px; background: transparent; color: #64748b; font-size: 14px; cursor: pointer; }
+.kf-tools button:hover:not(:disabled) { background: #f1f5f9; color: #0f172a; }
+.kf-tools button:disabled { opacity: .3; cursor: default; }
+.kf-tools .kf-remove { font-size: 18px; }
+.kf-tools .kf-remove:hover { background: #fee2e2 !important; color: #dc2626 !important; }
+.kf-empty { margin: 0; padding: 14px; border: 1px dashed #cbd5e1; border-radius: 10px; color: #64748b; font-size: 13px; text-align: center; }
+.kf-add { display: flex; gap: 8px; }
+.kf-add input { flex: 1; }
+.kf-suggest { display: grid; gap: 10px; padding: 12px; border-radius: 10px; background: #f8fafc; }
+.kf-suggest .seo-ideas { margin: 0; }
+.kf-suggest .seo-ideas button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kf-suggest .seo-ideas .kf-all { border-style: solid; border-color: #fdba74; background: #fff7ed; color: #c2410c; font-weight: 700; }

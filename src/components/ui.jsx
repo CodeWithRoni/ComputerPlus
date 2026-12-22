@@ -56,6 +56,10 @@ export function CompareButton({ p, className = '' }) {
 
 /** Up to `limit` "Name: value" lines from the product's specifications, for cards and the product page. */
 export function keyFeatures(p, attributes = [], limit = 4) {
+  if (Array.isArray(p.features) && p.features.length) return p.features.slice(0, limit).map((line) => {
+    const at = line.indexOf(':');
+    return at > 0 && at < 40 ? [line.slice(0, at).trim(), line.slice(at + 1).trim()] : ['', line];
+  });
   return productSpecs(p, attributes).sort(([x], [y]) => filterRank(x) - filterRank(y)).slice(0, limit).map(([name, values]) => [name, values.join(', ')]);
 }
 
@@ -80,7 +84,7 @@ export function ProductCard({ p, brand, currency }) {
         <div className="pcard-body">
           {brand && <span className="pcard-brand">{brand}</span>}
           <span className="pcard-name">{p.name}</span>
-          {features.length > 0 && <ul className="pcard-features">{features.map(([name, value]) => <li key={name}><span>{name}</span> {value}</li>)}</ul>}
+          {features.length > 0 && <ul className="pcard-features">{features.map(([name, value], i) => <li key={i}>{name && <span>{name}</span>} {value}</li>)}</ul>}
           <RatingLine p={p} />
         </div>
       </Link>

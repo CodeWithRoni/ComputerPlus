@@ -9,6 +9,7 @@ import { paymentMethod, paymentState } from '../lib/adminLabels';
 import { StoreSettings } from './AdminStore';
 import ProductImages from './AdminProductImages';
 import ProductSeo from './AdminProductSeo';
+import KeyFeatures from './AdminKeyFeatures';
 import AdminFooter from './AdminFooter';
 import AdminNavigation, { adminPageGroup, adminPageTitles } from './AdminNavigation';
 import AdminWorkspace from './AdminWorkspace';
@@ -24,7 +25,7 @@ import { AdminFeedback, AdminFlashDeal } from './AdminFeedback';
 import { pcSlots } from '../lib/pcBuilder';
 import { brandIcon, brandLogo, brandName } from '../lib/brand';
 
-const emptyProduct = { id: '', name: '', sku: '', description: '', price: 0, stock: 0, group_id: '', category_id: '', brand_id: '', image: '', gallery: [], seo: {}, unit: 'pcs', active: true };
+const emptyProduct = { id: '', name: '', sku: '', description: '', price: 0, stock: 0, group_id: '', category_id: '', brand_id: '', image: '', gallery: [], features: [], seo: {}, unit: 'pcs', active: true };
 const statuses = { new: 'New', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
 const paths = {
   'nav-dashboard': 'M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 8h18M8 17v-3m4 3v-5m4 5v-7',
@@ -180,6 +181,8 @@ function ProductEditor({ product, groups, brands, attributes = [], upload, exist
                 <textarea rows={9} value={product.description || ''} placeholder={'Write what makes this product good.\n\n## Key features\n- 16GB RAM\n- 512GB SSD'} onChange={(event) => onChange('description', event.target.value)} />
                 <small className="muted">A blank line starts a new paragraph, "## " a heading and "- " a bullet point. {plainText(product.description).length} characters.</small></label>
             </section>
+
+            <KeyFeatures product={product} attributes={attributes} onChange={onChange} />
 
             <ProductImages image={product.image} gallery={product.gallery || []} onChange={onChange} upload={upload} busy={busy} />
 

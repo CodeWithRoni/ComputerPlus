@@ -3,7 +3,7 @@ import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useShop } from '../lib/store';
 import { money, warrantyText } from '../lib/format';
 import { isOffer } from '../lib/pcBuilder';
-import { Photo, StockBadge, Stepper, Empty, Stars, CompareButton, keyFeatures } from '../components/ui';
+import { Photo, Stepper, Empty, Stars, CompareButton, keyFeatures } from '../components/ui';
 import ProductFeedback from '../components/ProductFeedback';
 import { productSpecs, filterRank } from '../lib/compare';
 import { saving } from '../lib/pcBuilder';
@@ -30,7 +30,7 @@ export default function Product({ session }) {
   const related = products.filter((x) => x.id !== p.id && x.in_stock && (x.category_id ? x.category_id === p.category_id : x.group_id === p.group_id)).slice(0, 6);
   const step = p.decimal ? 0.5 : 1;
 
-  const features = keyFeatures(p, attributes, 6);
+  const features = keyFeatures(p, attributes, p.features?.length ? 12 : 6);
   const jump = (target) => (event) => { event.preventDefault(); document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
   return (
@@ -44,8 +44,6 @@ export default function Product({ session }) {
         <div className="pdp-info">
           <h1>{p.name}</h1>
           <div className="pdp-chips">
-            <span>Price: <b>{money(p.price, shop.currency)}</b></span>
-            {isOffer(p) && <span>Regular price: <b><s>{money(p.compare_at_price, shop.currency)}</s></b></span>}
             <span>Status: <b className={p.in_stock ? 'ok' : 'bad'}>{p.in_stock ? 'In stock' : 'Out of stock'}</b></span>
             {p.sku && <span>Product code: <b>{p.sku}</b></span>}
             {brand && <span className="pdp-brand">Brand: <Link to={`/products?b=${encodeURIComponent(p.brand_id)}`}>
@@ -53,12 +51,22 @@ export default function Product({ session }) {
           </div>
           {p.reviews > 0 && <a className="pdp-rating" href="#reviews" onClick={jump('reviews')}>
             <Stars rating={p.rating} size={16} /> {Number(p.rating).toFixed(1)} · {p.reviews} review{p.reviews === 1 ? '' : 's'}</a>}
+          <div className="pdp-pricebox">
+            <div className="pdp-pricebox-main">
+              <span className="pdp-label">{off ? 'Special price' : 'Price'}</span>
+              <strong className="pdp-price">{money(p.price, shop.currency)}{p.decimal ? <small> / {p.unit}</small> : null}</strong>
+            </div>
+            {isOffer(p) && <div className="pdp-pricebox-old">
+              <span className="pdp-label">Regular price</span>
+              <s>{money(p.compare_at_price, shop.currency)}</s>
+            </div>}
+            {off && <div className="pdp-pricebox-off"><b>-{off.percent}%</b><span>You save {money(off.amount, shop.currency)}</span></div>}
+          </div>
           {features.length > 0 && <div className="pdp-features">
             <h2>Key features</h2>
-            <ul>{features.map(([name, value]) => <li key={name}>{name}: {value}</li>)}</ul>
-            <a href="#specification" onClick={jump('specification')}>View more info</a>
+            <ul>{features.map(([name, value], i) => <li key={i}>{name ? <><b>{name}:</b> {value}</> : value}</li>)}</ul>
+            <a href="#specification" onClick={jump('specification')}>View full specification →</a>
           </div>}
-          <div className="buy"><span className="price">{money(p.price, shop.currency)} {isOffer(p) && <s className="retail-previous-price">{money(p.compare_at_price, shop.currency)}</s>}{p.decimal ? <small className="muted"> / {p.unit}</small> : null}</span><StockBadge p={p} />{off && <span className="pdp-save">Save {money(off.amount, shop.currency)} (-{off.percent}%)</span>}</div>
           {p.warranty_days > 0 && <div className="facts"><span>{warrantyText(p.warranty_days)}</span></div>}
           {p.in_stock ? (
             <div className="buy">

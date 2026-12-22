@@ -51,7 +51,7 @@ async function importTaxonomy({ kind, rows }) {
 
 async function saveProduct(p) {
   return transaction(async (db) => {
-    const [old] = await query(db, 'select price, stock, pc_specs, compare_at_price, gallery, seo from products where id = $1 for update', [p.id]);
+    const [old] = await query(db, 'select price, stock, pc_specs, compare_at_price, gallery, seo, features from products where id = $1 for update', [p.id]);
     if (old && p.create_only) throw new Error('This product ID is already in use');
     if (p.expected_stock != null && p.expected_stock !== old?.stock)
       throw new Error('Stock changed since you opened this product. Reopen it to see the latest stock');
@@ -61,14 +61,15 @@ async function saveProduct(p) {
       p.brand_id || null, p.unit, p.image, Boolean(p.active), specs ? JSON.stringify(specs) : null, previousPrice ?? null, p.id];
     const gallery = JSON.stringify(Object.hasOwn(p, 'gallery') ? p.gallery : (old?.gallery ?? []));
     const seo = JSON.stringify(Object.hasOwn(p, 'seo') ? p.seo : (old?.seo ?? {}));
+    const features = JSON.stringify(Object.hasOwn(p, 'features') ? p.features : (old?.features ?? []));
     if (old) {
       await query(db, `update products set name = $1, sku = $2, description = $3, price = $4, stock = $5, group_id = $6,
-        category_id = $7, brand_id = $8, unit = $9, image = $10, active = $11, pc_specs = $12, compare_at_price = $13, gallery = $15, seo = $16
-        where id = $14`, [...fields, gallery, seo]);
+        category_id = $7, brand_id = $8, unit = $9, image = $10, active = $11, pc_specs = $12, compare_at_price = $13, gallery = $15, seo = $16, features = $17
+        where id = $14`, [...fields, gallery, seo, features]);
     } else {
       await query(db, `insert into products
-        (name, sku, description, price, stock, group_id, category_id, brand_id, unit, image, active, pc_specs, compare_at_price, id, gallery, seo)
-        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`, [...fields, gallery, seo]);
+        (name, sku, description, price, stock, group_id, category_id, brand_id, unit, image, active, pc_specs, compare_at_price, id, gallery, seo, features)
+        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`, [...fields, gallery, seo, features]);
     }
     await recordInventoryChange(db, p.actor, p.id, old, p);
     if (p.attribute_value_ids) {

@@ -203,6 +203,11 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
             keywords: [...new Set((Array.isArray(seo.keywords) ? seo.keywords : []).map((word) => clean(word, 60, 'Keyword').toLowerCase()).filter(Boolean))] };
           if (details.seo.keywords.length > 10) throw new Error('Add up to 10 related keywords');
         }
+        if (Object.hasOwn(p, 'features')) {
+          if (!Array.isArray(p.features) || p.features.length > 12) throw new Error('A product can have up to 12 key features');
+          details.features = [...new Set(p.features.map((line) => String(line ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean))];
+          if (details.features.some((line) => line.length > 120)) throw new Error('Each key feature can be up to 120 characters');
+        }
         if (Object.hasOwn(p, 'gallery')) {
           if (!Array.isArray(p.gallery) || p.gallery.length > 8) throw new Error('A product can have up to 8 more pictures');
           details.gallery = [...new Set(p.gallery.map((link) => httpsUrl(link)).filter(Boolean))];

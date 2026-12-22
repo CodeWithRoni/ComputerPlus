@@ -5,17 +5,16 @@ import { API_URL } from '../config';
 // A different API can reuse product IDs for different items.
 const CART = `electronics_shop_cart:${API_URL}`;
 const CATALOG = `electronics_shop_catalog:${API_URL}`;
-const THEME = 'electronics_shop_theme';
+const THEME = 'computerplus_theme';
 const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
-const systemTheme = () => (globalThis.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 
 export const useShop = create((set, get) => ({
   catalog: read(CATALOG, null), // last catalogue: the page shows it at once, then refreshes
   loading: false,
   error: '',
   cart: read(CART, []), // [{ product_id, qty }]
-  theme: read(THEME, null) || systemTheme(),
+  theme: read(THEME, null) || 'light',
   toasts: [],
 
   clearCatalogCache() {

@@ -19,6 +19,21 @@ export default function AdminAttributes({ attributes, busy, Icon, changeAttribut
     });
   }
 
+  const editor = draft && <form className="taxonomy-editor attribute-inline-editor" onSubmit={(event) => {
+    event.preventDefault();
+    changeAttribute(draft.attribute_id ? 'value.save' : 'save', draft, () => setDraft(null));
+  }}>
+    <label className="field"><span>{draft.attribute_id ? (draft.id ? 'Edit option' : 'New option') : (draft.id ? 'Edit attribute name' : 'New attribute')}</span>
+      <input required maxLength={80} disabled={busy} autoFocus value={draft.name} placeholder={draft.attribute_id ? 'e.g. Black' : 'e.g. Color'}
+        onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+        onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); setDraft(null); } }} />
+    </label>
+    <div className="console-row-actions">
+      <button type="submit" className="btn btn-primary" disabled={busy || !draft.name.trim()}>{draft.attribute_id ? (draft.id ? 'Save option' : 'Add option') : 'Save attribute'}</button>
+      <button type="button" className="btn" disabled={busy} onClick={() => setDraft(null)}>Cancel</button>
+    </div>
+  </form>;
+
   return <section className="console-panel taxonomy-card" aria-labelledby="taxonomy-attributes">
     <header className="taxonomy-card-heading">
       <div className="taxonomy-card-icon"><Icon name="settings" size={19} /></div>
@@ -27,18 +42,7 @@ export default function AdminAttributes({ attributes, busy, Icon, changeAttribut
     <p className="taxonomy-card-description">Create reusable options for product editing and catalog filters.</p>
     <div className="taxonomy-card-body">
       <button type="button" className="btn btn-primary attribute-add" disabled={busy} onClick={() => edit()}>+ Add attribute</button>
-      {draft && <form className="taxonomy-editor" onSubmit={(event) => {
-        event.preventDefault();
-        changeAttribute(draft.attribute_id ? 'value.save' : 'save', draft, () => setDraft(null));
-      }}>
-        <label className="field"><span>{draft.attribute_id ? 'Option name' : 'Attribute name'}</span>
-          <input required maxLength={80} disabled={busy} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-        </label>
-        <div className="console-row-actions">
-          <button type="submit" className="btn btn-primary" disabled={busy || !draft.name.trim()}>{draft.attribute_id ? 'Save option' : 'Save attribute'}</button>
-          <button type="button" className="btn" disabled={busy} onClick={() => setDraft(null)}>Cancel</button>
-        </div>
-      </form>}
+      {draft && !draft.attribute_id && !draft.id && editor}
       {!attributes.length && <p className="taxonomy-empty">Add an attribute such as Color, then add options such as Black or Silver.</p>}
       <ul className="taxonomy-list">
         {attributes.map((attribute) => <li className="attribute-entry" key={attribute.id}>
@@ -51,8 +55,11 @@ export default function AdminAttributes({ attributes, busy, Icon, changeAttribut
                 <button type="button" title={`Delete ${attribute.name}`} aria-label={`Delete ${attribute.name}`} disabled={busy} onClick={() => remove(attribute, '')}><Icon name="trash" size={16} /></button>
               </div>
             </div>
+            {draft && ((!draft.attribute_id && draft.id === attribute.id) || (draft.attribute_id === attribute.id && !draft.id)) && editor}
             <ul className="taxonomy-list attribute-option-list">
-              {attribute.values.map((value) => <li key={value.id}>
+              {attribute.values.map((value) => draft?.attribute_id === attribute.id && draft.id === value.id
+                ? <li key={value.id} className="attribute-editing">{editor}</li>
+                : <li key={value.id}>
                 <span>{value.name}</span>
                 <div className="taxonomy-item-actions">
                   <button type="button" title={`Edit ${attribute.name}: ${value.name}`} aria-label={`Edit ${attribute.name}: ${value.name}`} disabled={busy} onClick={() => edit(attribute, value)}><Icon name="edit" size={16} /></button>
