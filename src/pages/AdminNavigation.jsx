@@ -50,13 +50,16 @@ export default function AdminNavigation({ current, select, Icon }) {
           data-current={activeGroup === id} onClick={() => setExpanded((open) => open === id ? '' : id)}>
           <span className="console-nav-icon" data-group={id}><Icon name={`nav-${id}`} size={20} /></span><span className="console-nav-label">{title}</span><span className="console-chevron"><Icon name="chevron" size={14} /></span>
         </button>
-        <ul className="console-submenu" id={`admin-nav-${id}`} hidden={expanded !== id}>
+        {/* Kept on the page so it can slide open; "inert" hides it from keyboard and screen readers while closed. */}
+        <div className="console-submenu-wrap" data-open={expanded === id} {...(expanded !== id ? { inert: '' } : {})}>
+        <ul className="console-submenu" id={`admin-nav-${id}`}>
           {pages.map(([page, label]) => <li key={page}><button className="console-submenu-button" type="button" aria-current={page === current ? 'page' : undefined} onClick={() => {
             select(page);
             if (mobileOpen) toggle.current?.focus();
             setMobileOpen(false);
           }}>{label}</button></li>)}
         </ul>
+        </div>
       </section>)}
     </nav>
   </>;

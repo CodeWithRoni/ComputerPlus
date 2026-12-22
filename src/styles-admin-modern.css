@@ -438,3 +438,4 @@ button.dash-kpi:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgb(
   .specs-name { border-right: 0; padding: 8px 12px; }
 }
 .console-shell[data-collapsed="true"] .console-brand-logo { width: 40px; height: 40px; aspect-ratio: auto; object-fit: cover; object-position: left center; }
+.console-view { display: grid; gap: 20px; align-content: start; min-width: 0; }

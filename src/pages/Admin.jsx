@@ -654,6 +654,7 @@ export default function Admin() {
       {error && !editor && <p className="console-alert" role="alert">{error}</p>}
       {notice && <p className="console-notice" role="status">{notice}</p>}
 
+      <div key={tab} className="console-view">
       {workspacePage ? <AdminWorkspace key={tab} tab={tab} token={token} request={request} />
         : ['ledger', 'gateways', 'shipping', 'cache'].includes(tab) ? <>{tab === 'gateways' && <AdminSslcommerz call={adminCall} />}<AdminUtilities key={tab} tab={tab} orders={orders} busy={busy} save={(action, draft) => changeStore(action, draft, 'Checkout settings saved')} /></>
         : tab === 'overview' ? <AdminOverview Icon={Icon} analytics={analytics} lowStock={lowStock} orders={orders}
@@ -771,6 +772,7 @@ export default function Admin() {
           )}
         </section>
       )}
+      </div>
       {preview && <OrderPreview key={preview} order={orders.find((order) => order.order_no === preview)}
         close={() => setPreview('')} call={commerce} onShipmentSaved={() => run(() => refresh())} statuses={statuses} updateStatus={updateStatus} busy={busy} />}
     </main>

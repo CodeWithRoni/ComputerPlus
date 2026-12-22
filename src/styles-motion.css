@@ -1,0 +1,81 @@
+/* Motion for the whole site (shop and admin): smooth state changes instead of jumps, a press effect
+   on everything clickable, pages that ease in, menus and dialogs that open softly. Turned off for
+   people who ask their device for less motion. */
+
+:root { --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-spring: cubic-bezier(.34, 1.4, .64, 1); }
+
+/* The ring drawn at each click (see lib/motion.js). */
+.click-ring {
+  position: fixed; z-index: 2147483647; width: 58px; height: 58px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgb(255 255 255 / 45%) 0 35%, rgb(220 74 31 / 22%) 36% 62%, rgb(220 74 31 / 0) 72%);
+  box-shadow: 0 0 0 2px rgb(220 74 31 / 55%), 0 0 0 4px rgb(255 255 255 / 35%);
+}
+
+/* Smooth colours, borders and shadows on everything interactive. */
+:where(a, button, .btn, input, select, textarea, summary, label, [role="button"], .pcard, .card, .dash-kpi, .console-panel, .icon-btn) {
+  transition-property: background-color, border-color, color, box-shadow, opacity, transform, filter;
+  transition-duration: .18s;
+  transition-timing-function: var(--ease-out);
+}
+
+/* Press: everything clickable gives a little as it is pressed. */
+:where(button, .btn, [role="button"], .icon-btn, .chip, .console-icon-button, .dash-toggle button, .specs-chip button):not(:disabled):active {
+  transform: scale(.96);
+  transition-duration: .06s;
+}
+:where(a.btn, .pcard, .dash-kpi, button.dash-kpi, .business-stat):active { transform: scale(.985); }
+
+/* Product cards lift on hover. */
+@media (hover: hover) {
+  .pcard { transition: transform .22s var(--ease-out), box-shadow .22s var(--ease-out), border-color .22s; }
+  .pcard:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgb(16 24 40 / 10%); }
+  .pcard .photo img { transition: transform .45s var(--ease-out); }
+  .pcard:hover .photo img { transform: scale(1.04); }
+}
+
+/* Pages ease in when you move between them. */
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.page-enter, .console-view { animation: page-in .32s var(--ease-out) both; }
+
+/* Things that appear: menus, results, forms, notices. */
+@keyframes pop-in { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-in-left { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes slide-in-right { from { transform: translateX(48px); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes sheet-up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+.retail-categories, .retail-brands, .compare-suggestions, .console-search-results, .retail-header-v2[data-search-open="true"] .retail-search,
+.console-record-form, .console-alert, .console-notice, .console-success, .errbox, .seo-checks[open] ul, .editor-collapsible[open] > :not(summary),
+details[open] > :not(summary), .paynow small.err {
+  animation: pop-in .2s var(--ease-out) both;
+}
+.retail-header .retail-nav.menu-open { animation: slide-in-left .26s var(--ease-out) both; }
+.retail-drawer-backdrop, .console-menu-backdrop { animation: fade-in .2s ease both; }
+.cart-count:not([data-empty="true"]) { animation: bump .4s var(--ease-spring); }
+
+/* Dialogs and side sheets open softly, with the page behind fading. */
+dialog[open] { animation: sheet-up .28s var(--ease-out) both; }
+dialog.console-order-drawer[open] { animation: slide-in-right .3s var(--ease-out) both; }
+dialog[open]::backdrop { animation: fade-in .25s ease both; }
+
+/* Pictures fade in once they have loaded instead of popping. */
+.photo img { animation: fade-in .35s ease both; }
+
+/* Admin menu groups open and close smoothly. */
+.console-submenu-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .26s var(--ease-out), opacity .2s; opacity: 0; }
+.console-submenu-wrap[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+.console-submenu-wrap > ul { min-height: 0; overflow: hidden; }
+.console-chevron { transition: transform .22s var(--ease-out); }
+.console-shell[data-collapsed="true"] .console-submenu-wrap { display: none; }
+.console-shell { transition: grid-template-columns .25s var(--ease-out); }
+
+/* Switch, checkbox chips and toggles glide. */
+.console-toggle input::after { transition: transform .2s var(--ease-spring); }
+.dash-bars-track span, .business-chart-slot span { transition: width .6s var(--ease-out), height .6s var(--ease-out); }
+.dash-donut-part { transition: stroke-dasharray .6s var(--ease-out), stroke-dashoffset .6s var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .click-ring { display: none; }
+}

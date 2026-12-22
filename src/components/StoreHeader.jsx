@@ -30,6 +30,9 @@ export default function StoreHeader({ settings, name, departments, q, setQ, sear
   const menuToggle = useRef(null);
   const searchToggle = useRef(null);
   const searchInput = useRef(null);
+  // Close the header's menus when the page changes (the header itself stays, so it never blinks).
+  const { key: pageKey } = useLocation();
+  useEffect(() => { setExpanded({}); setDismissed(false); setSearchOpen(false); }, [pageKey]);
 
   useEffect(() => {
     const mobile = window.matchMedia('(max-width: 900px)');
@@ -123,7 +126,7 @@ export default function StoreHeader({ settings, name, departments, q, setQ, sear
         <RetailIcon name="compare" size={21} /><span className="cart-count" data-empty={comparing === 0} aria-hidden="true">{comparing}</span>
       </Link>
       <Link to="/cart" className="icon-btn retail-top-cart" aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}>
-        <CartIcon /><span className="cart-count" data-empty={count === 0} aria-hidden="true">{count > 99 ? '99+' : count}</span>
+        <CartIcon /><span key={count} className="cart-count" data-empty={count === 0} aria-hidden="true">{count > 99 ? '99+' : count}</span>
       </Link>
     </div>
     {menuOpen && <button type="button" className="retail-drawer-backdrop" aria-label="Close categories" tabIndex={-1} onClick={closeMenu} />}

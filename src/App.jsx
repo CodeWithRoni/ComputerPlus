@@ -27,6 +27,7 @@ import './styles-startech.css';
 import './styles-retail.css';
 import './styles-features.css';
 import './styles-design.css';
+import './styles-motion.css';
 
 export default function App() {
   return <BrowserRouter><Shell /></BrowserRouter>;
@@ -66,7 +67,7 @@ function Shell() {
     return () => document.removeEventListener('visibilitychange', again);
   }, [load]);
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
-  useEffect(() => { window.scrollTo(0, 0); }, [location.pathname]);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [location.pathname]);
   useEffect(() => {
     setMenuOpen(false);
     setQ(new URLSearchParams(location.search).get('q') || '');
@@ -97,14 +98,14 @@ function Shell() {
     <div className="retail-shell">
       {shop?.notice && shop.open && <div className="notice" role="note">{shop.notice}</div>}
       <AccountCallback />
-      <StoreHeader key={location.key} settings={settings} name={shopName} departments={departments} q={q} setQ={setQ} search={search}
+      <StoreHeader settings={settings} name={shopName} departments={departments} q={q} setQ={setQ} search={search}
         session={session} logout={logout} signingOut={signingOut} menuOpen={menuOpen} setMenuOpen={setMenuOpen} count={count} groups={catalog?.groups} brands={catalog?.brands} products={catalog?.products} />
       <main>
         <div className="wrap">
           {!catalog ? (error ? <div className="closed"><b>The shop could not be loaded</b><p className="muted">{error}</p><button type="button" className="btn btn-primary" onClick={load}>Try again</button></div> : <Spinner label="Loading the shop" />)
             : !shop.open ? <Closed shop={shop} />
             : (
-              <Routes>
+              <div className="page-enter" key={location.pathname}><Routes>
                 <Route path="/" element={<Home />} />
                 {['login', 'register', 'check-email', 'forgot', 'reset', 'privacy'].map((page) => <Route key={page} path={`/account/${page}`} element={<Account key={page} page={page} shop={shop} settings={settings} session={session} />} />)}
                 <Route path="/account/profile/:section?" element={<AccountDashboard key={session?.user.id} session={session} logout={logout} signingOut={signingOut} theme={theme} toggleTheme={toggleTheme} />} />
@@ -122,7 +123,7 @@ function Shell() {
                 <Route path="/track" element={<Track />} />
                 <Route path="/wishlist" element={<Wishlist />} />
                 <Route path="*" element={<div className="closed"><b>Page not found</b><Link className="btn" to="/">Go to the shop</Link></div>} />
-              </Routes>
+              </Routes></div>
             )}
           {catalog && !shop.open && location.pathname === '/track' && <Track />}
         </div>
