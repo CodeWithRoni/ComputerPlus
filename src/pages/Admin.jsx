@@ -11,6 +11,7 @@ import AdminNavigation, { adminPageTitles } from './AdminNavigation';
 import AdminWorkspace from './AdminWorkspace';
 import AdminMessaging from './AdminMessaging';
 import AdminSslcommerz from './AdminSslcommerz';
+import AdminCouriers from './AdminCouriers';
 import AdminUtilities from './AdminUtilities';
 import AdminOverview from './AdminOverview';
 import { CommerceReports, InventoryEditor } from './AdminCommerce';
@@ -241,7 +242,8 @@ export default function Admin() {
   const [preview, setPreview] = useState('');
   const [selectedProducts, setSelectedProducts] = useState([]);
   const [inventoryEdit, setInventoryEdit] = useState([]);
-  const commerce = useCallback((action, payload) => request(token, 'admin.commerce.' + action, payload), [token]);
+  // courier.* actions (booking parcels) live beside the commerce ones in the order drawer.
+  const commerce = useCallback((action, payload) => request(token, (action.startsWith('courier.') ? 'admin.' : 'admin.commerce.') + action, payload), [token]);
   const adminCall = useCallback((action, payload) => request(token, action, payload), [token]);
   const [selectedOrders, setSelectedOrders] = useState([]);
   const [tab, setTab] = useState('overview');
@@ -493,6 +495,7 @@ export default function Admin() {
     orders: 'Find customer orders and update their fulfillment status.',
     registrationEmail: 'Design the signup confirmation email and preview the finished template.',
     messaging: 'Connect the email server and SMS gateway for account and order messages.',
+    couriers: 'Connect Steadfast and Pathao to book parcels from an order and follow their delivery.',
     taxonomy: 'Manage categories, subcategories and brands or move them in bulk with Excel.',
     settings: 'Control header branding, homepage banner and inventory alerts.',
     footer: 'Manage support, navigation, contact details, app buttons and social links.',
@@ -570,6 +573,7 @@ export default function Admin() {
         <AdminFooter settings={store.settings} shop={shop} busy={busy} upload={upload}
           save={(draft) => changeStore('admin.footer.save', draft, 'Footer settings saved')} />
       ) : tab === 'messaging' ? <AdminMessaging call={adminCall} />
+      : tab === 'couriers' ? <AdminCouriers call={adminCall} />
       : tab === 'registrationEmail' ? (
         <AdminRegistrationEmail settings={store.settings} shop={shop} upload={upload} busy={busy}
           save={(draft) => changeStore('admin.registration_email.save', draft, 'Registration email settings saved')} />

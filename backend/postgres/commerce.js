@@ -42,7 +42,8 @@ export async function commerceAdmin(operation, p, actor) {
       return query(pool, `select channel, recipient, step, ok, error, created_at from order_notifications
         where order_no = $1 order by created_at, id limit 50`, [String(p.order_no ?? '')]);
     case 'shipment': {
-      const [row] = await query(pool, 'select courier, tracking, status, cod_received from admin_shipments where order_no = $1', [String(p.order_no ?? '')]);
+      const [row] = await query(pool, `select courier, tracking, status, cod_received, consignment_id, courier_status, cod_amount, updated_at
+        from admin_shipments where order_no = $1`, [String(p.order_no ?? '')]);
       return row || null;
     }
     case 'saveShipment': {

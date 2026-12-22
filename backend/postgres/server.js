@@ -13,6 +13,7 @@ import { pool, query } from './db.js';
 import { storeData, placed } from './store.js';
 import { createNotifier } from './notify.js';
 import { messagingConfig, messagingView, saveMessaging, testMessaging } from './messaging.js';
+import { availableCouriers, bookParcel, courierView, pathaoStores, refreshParcel, saveCouriers, steadfastBalance, steadfastWebhook, syncParcels } from './couriers.js';
 import { abandonPayment, confirmPayment, onlinePayment, saveSslcommerz, sslcommerzView, startPayment } from './payments.js';
 import { workspace, publishedContent, publishedList } from './workspace.js';
 import { askQuestion, feedbackAdmin, productFeedback, saveReview } from './feedback.js';
@@ -40,6 +41,8 @@ async function storeWithMessages(action, payload, customerId) {
   if (result?.[placed]) setImmediate(() => notifier.orderStep(result.order_no, action === 'place_order' ? 'new' : result.status));
   return result;
 }
+// Courier updates move the order along the same way the admin panel does, so the customer gets their SMS/email.
+const setOrderStatus = (order_no, status) => storeWithMessages('update_order_status', { order_no, status });
 const handle = createHandler(config, storeWithMessages, auth, consoleData, async (file) => {
   const { type, bytes } = await readMedia(file);
   const id = randomUUID();
@@ -47,6 +50,11 @@ const handle = createHandler(config, storeWithMessages, auth, consoleData, async
   return { url: new URL('/media/' + id, origin).href };
 }, {
   workspace, publishedContent, publishedList, commerceAdmin,
+  couriers: {
+    view: () => courierView(config), save: (payload) => saveCouriers(payload, config), available: availableCouriers,
+    test: (payload) => (payload.courier === 'pathao' ? pathaoStores(config).then((stores) => ({ stores })) : steadfastBalance(config)),
+    book: (payload) => bookParcel(payload, config, setOrderStatus), refresh: (payload) => refreshParcel(payload.order_no, config, setOrderStatus),
+  },
   payments: { online: onlinePayment, start: (payload) => startPayment(payload, config), view: sslcommerzView, save: saveSslcommerz },
   messaging: { view: () => messagingView(config), save: (payload) => saveMessaging(payload, config), test: (payload) => testMessaging(payload, config) },
   feedback: { product: productFeedback, review: saveReview, ask: askQuestion, admin: feedbackAdmin },
@@ -158,6 +166,20 @@ const server = createServer(async (req, res) => {
       res.writeHead(303, { Location: order_no ? `/done/${encodeURIComponent(order_no)}?payment=${outcome}` : '/' });
       return res.end();
     }
+    if (path === '/courier/steadfast/webhook' && req.method === 'POST') {
+      const chunks = [];
+      let length = 0;
+      for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+        length += chunk.length;
+        if (length > 64 * 1024) return failure(res, 413, 'Request is too large');
+        chunks.push(chunk);
+      }
+      let body = {};
+      try { body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { return failure(res, 400, 'Invalid JSON'); }
+      const { status } = await steadfastWebhook(req.headers.authorization, body, setOrderStatus);
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify(status === 200 ? { status: 'success', message: 'Webhook received successfully.' } : { status: 'error', message: 'Unauthorized' }));
+    }
     if (path === '/health' && req.method === 'GET') {
       const [settings] = await query(pool, 'select singleton from store_settings where singleton = 1');
       if (!settings) return failure(res, 503, 'Database initialization required');
@@ -219,6 +241,9 @@ const server = createServer(async (req, res) => {
     else res.destroy();
   }
 });
+
+// Parcels on the way: ask the couriers for news every 30 minutes.
+setInterval(() => syncParcels(config, setOrderStatus), 30 * 60 * 1000).unref();
 
 server.listen(port, env.HOST || '127.0.0.1', () => {
   console.log(`Computer Plus listening on ${env.HOST || '127.0.0.1'}:${port} for ${origin}`);

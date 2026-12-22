@@ -150,6 +150,12 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
       case 'admin.dashboard': return db('admin_dashboard');
       case 'admin.orders': return db('admin_orders');
       // Email and SMS gateway settings: the main administrator only (staff roles are refused above).
+      case 'admin.couriers.get': return extensions.couriers.view();
+      case 'admin.couriers.save': return extensions.couriers.save(payload);
+      case 'admin.couriers.test': return extensions.couriers.test(payload);
+      case 'admin.courier.available': return extensions.couriers.available();
+      case 'admin.courier.book': return extensions.couriers.book(payload);
+      case 'admin.courier.refresh': return extensions.couriers.refresh(payload);
       case 'admin.payments.sslcommerz.get': return extensions.payments.view();
       case 'admin.payments.sslcommerz.save': return extensions.payments.save(payload);
       case 'admin.messaging.get': return extensions.messaging.view();
@@ -270,7 +276,7 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
         const operation = action.startsWith('admin.workspace.') ? action.slice('admin.workspace.'.length) : null;
         const commerceOperation = action.startsWith('admin.commerce.') ? action.slice('admin.commerce.'.length) : null;
         const staffActions = {
-          orders: ['admin.order.status', 'admin.commerce.shipment', 'admin.commerce.saveShipment', 'admin.commerce.messages', 'admin.commerce.payments'],
+          orders: ['admin.order.status', 'admin.commerce.shipment', 'admin.commerce.saveShipment', 'admin.commerce.messages', 'admin.commerce.payments', 'admin.courier.available', 'admin.courier.book', 'admin.courier.refresh'],
           inventory: ['admin.product.upsert', 'admin.commerce.inventoryHistory', 'admin.commerce.purchaseCosts', 'admin.commerce.saveInventory'],
           finance: ['admin.commerce.sales', 'admin.commerce.shipment', 'admin.commerce.payments'],
         };

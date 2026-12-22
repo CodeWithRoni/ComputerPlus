@@ -8,7 +8,7 @@ const sections = [
   ['marketing', 'Marketing', [['coupons', 'Coupons'], ['flashDeal', 'Flash Deal'], ['banners', 'Storefront Banners'], ['campaigns', 'Email & SMS Campaigns']]],
   ['content', 'Content', [['pages', 'Pages'], ['articles', 'Articles'], ['media', 'Media Library'], ['footer', 'Footer Settings']]],
   ['financials', 'Finance', [['reports', 'Sales Reports'], ['taxShipping', 'Tax & Shipping Report'], ['ledger', 'Payment Ledger'], ['payouts', 'Payouts']]],
-  ['settings', 'Settings', [['settings', 'General Settings'], ['messaging', 'Email & SMS Gateway'], ['registrationEmail', 'Signup Email'], ['gateways', 'Payment Gateways'], ['shipping', 'Delivery Zones'], ['taxRules', 'Tax Rules'], ['notifications', 'Notifications']]],
+  ['settings', 'Settings', [['settings', 'General Settings'], ['messaging', 'Email & SMS Gateway'], ['registrationEmail', 'Signup Email'], ['gateways', 'Payment Gateways'], ['couriers', 'Courier Services'], ['shipping', 'Delivery Zones'], ['taxRules', 'Tax Rules'], ['notifications', 'Notifications']]],
   ['access', 'Access & Security', [['adminUsers', 'Administrators'], ['roles', 'Roles & Permissions'], ['activity', 'Activity Logs']]],
   ['maintenance', 'Maintenance', [['health', 'System Health'], ['backup', 'Backup & Restore'], ['cache', 'Storefront Cache']]],
 ];

@@ -551,3 +551,8 @@ button.business-stat:hover { cursor: pointer; border-color: #70a7bb; background:
 .console-check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 10px; cursor: pointer; }
 .console-check input, .console-switch input { width: 17px; height: 17px; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--fiber, #e0531f); }
 .console-steps .console-check { margin-top: 0; }
+.console-booking, .console-booked { display: grid; gap: 10px; padding: 12px 0 16px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.console-booking > .btn, .console-booked > .btn { justify-self: start; }
+.console-booked p { margin: 0; }
+.btn-small { height: 28px; min-height: 0; padding: 0 10px; font-size: 12px; margin-left: 6px; }
+.console-note code { word-break: break-all; }

@@ -163,6 +163,19 @@ Admin → **Settings → Payment Gateways**-এর উপরে "SSLCommerz onli
 - Admin → Orders-এ order খুললে প্রতিটা payment চেষ্টা দেখায়: card বা wallet-এর ধরন, bank ref, আর SSLCommerz "risky" বললে ⚠ চিহ্ন। Risky payment হলে পণ্য পাঠানোর আগে customer-কে ফোন করে নিশ্চিত হয়ে নিন।
 - টাকা না দেওয়া online order-এর stock আটকে থাকে। দরকার না হলে admin থেকে cancel করে দিন।
 
+### Courier: Steadfast আর Pathao
+
+Admin → **Settings → Courier Services**।
+
+- **Steadfast:** merchant panel থেকে API key আর Secret key দিন, "Steadfast on" চালু করে save করুন, তারপর "Check Steadfast connection" চাপুন। Balance দেখালে সংযোগ ঠিক আছে। পেজে একটা Callback URL আর Auth token দেখাবে। Steadfast merchant panel-এর webhook settings-এ এ দুটো দিলে parcel-এর খবর সাথে সাথে চলে আসবে।
+- **Pathao:** merchant panel → Developers API থেকে Client ID আর Client secret দিন, সাথে merchant panel-এর email আর password। Save করে "Load my stores" চাপুন, pickup store বেছে নিয়ে আবার save করুন। প্রথমে Sandbox mode-এ পরীক্ষা করে নিতে পারেন।
+
+Order পাঠানো: Admin → Orders → order খুলুন → "Courier & COD" অংশে courier বেছে নিন, তারপর "Book parcel with …" চাপুন।
+- COD order হলে টাকার ঘরে নিজে থেকেই order-এর মোট বসে থাকে। আগে টাকা পেয়ে গেলে ০ থাকে। দরকার হলে বদলাতে পারেন।
+- Book হলে consignment আর tracking নম্বর order-এ জমা হয়। Order "shipped" হয়ে যায়, আর customer tracking নম্বরসহ SMS পায়।
+- Parcel deliver হলে order নিজে থেকেই "delivered" হয়, আর customer SMS পায়। খবর আসে Steadfast-এর webhook থেকে, "Check status now" বোতাম থেকে, আর প্রতি ৩০ মিনিটে সার্ভার নিজেই জিজ্ঞেস করে।
+- Courier কোনো ভুল ধরলে (যেমন ফোন নম্বর ভুল) সেটা বাংলা-ইংরেজি যেভাবে courier পাঠায় সেভাবেই দেখায়, আর order আগের মতো থাকে।
+
 ## ৭. দোকান সাজানো (admin panel)
 
 - **Settings**: দোকানের নাম, লোগো, low-stock সীমা। **Delivery Zones**, **Payment Gateways**: delivery charge, bKash

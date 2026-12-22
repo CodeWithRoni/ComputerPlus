@@ -33,6 +33,7 @@ export function ShipmentEditor({ order, call, onSaved }) {
 
   return <section className="console-courier">
     <h3>Courier &amp; COD</h3>
+    {shipment !== undefined && <CourierBooking order={order} shipment={shipment} call={call} onBooked={(row) => { setShipment(row); onSaved(); }} />}
     {shipment !== undefined && <form className="console-settings-grid" onSubmit={save}>
       <label className="field"><span>Courier</span><input name="courier" maxLength={100} required defaultValue={shipment?.courier} /></label>
       <label className="field"><span>Tracking ID</span><input name="tracking" maxLength={120} defaultValue={shipment?.tracking} /></label>
@@ -47,6 +48,53 @@ export function ShipmentEditor({ order, call, onSaved }) {
     </form>}
     {message && <p role="status">{message}</p>}
   </section>;
+}
+
+// Book the parcel with a connected courier (Settings → Courier Services), or check its status.
+function CourierBooking({ order, shipment, call, onBooked }) {
+  const [couriers, setCouriers] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState({ kind: '', text: '' });
+  useEffect(() => {
+    let active = true;
+    call('courier.available').then((list) => {
+      if (!active) return;
+      setCouriers(list);
+      // Cash on delivery: the courier collects the order total; paid orders: nothing to collect.
+      const due = order.payment === 'cod' || (order.payment === 'bkash' && order.payment_status !== 'verified') ? Number(order.total) : 0;
+      setDraft({ courier: list[0]?.id || '', cod_amount: due, weight: list.find((c) => c.id === 'pathao')?.weight || 0.5, note: '', mark_shipped: true });
+    }).catch(() => { if (active) setCouriers([]); });
+    return () => { active = false; };
+  }, [call, order.payment, order.payment_status, order.total]);
+  if (!couriers) return null;
+  const run = async (work, success) => {
+    setBusy(true); setMessage({ kind: '', text: '' });
+    try { onBooked(await work()); setMessage({ kind: 'ok', text: success }); } catch (error) { setMessage({ kind: 'bad', text: error.message }); } finally { setBusy(false); }
+  };
+  const note = message.text && <p className={message.kind === 'ok' ? 'console-success' : 'console-alert'} role={message.kind === 'ok' ? 'status' : 'alert'}>{message.text}</p>;
+
+  if (shipment?.consignment_id) return <div className="console-booked">
+    <p><b>{shipment.courier}</b> · consignment {shipment.consignment_id}{shipment.tracking !== shipment.consignment_id ? ` · tracking ${shipment.tracking}` : ''}</p>
+    <p className="muted">Courier status: {shipment.courier_status || 'unknown'} → {shipment.status}{shipment.cod_amount != null ? ` · COD ${bdt(shipment.cod_amount)}` : ''}{shipment.updated_at ? ` · ${fdatetime(shipment.updated_at)}` : ''}</p>
+    <button type="button" className="btn" disabled={busy} onClick={() => run(() => call('courier.refresh', { order_no: order.order_no }), 'Status updated from the courier.')}>{busy ? 'Checking…' : 'Check status now'}</button>
+    {note}
+  </div>;
+  if (!couriers.length) return <p className="muted">Connect Steadfast or Pathao in Settings → Courier Services to book parcels from here.</p>;
+  if (order.status === 'cancelled') return null;
+  const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
+  return <form className="console-booking" onSubmit={(event) => { event.preventDefault(); run(() => call('courier.book', { ...draft, order_no: order.order_no }), 'Parcel booked.'); }}>
+    <div className="console-settings-grid">
+      <label className="field"><span>Book with</span><select value={draft.courier} onChange={(e) => set({ courier: e.target.value })}>
+        {couriers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      <label className="field"><span>Amount to collect (BDT)</span><input type="number" min="0" max={order.total} step="1" value={draft.cod_amount} onChange={(e) => set({ cod_amount: Number(e.target.value) })} /></label>
+      {draft.courier === 'pathao' && <label className="field"><span>Weight (kg)</span><input type="number" min="0.5" max="10" step="0.5" value={draft.weight} onChange={(e) => set({ weight: Number(e.target.value) })} /></label>}
+      <label className="field"><span>Note for the courier</span><input maxLength={200} value={draft.note} placeholder="e.g. fragile, call before delivery" onChange={(e) => set({ note: e.target.value })} /></label>
+    </div>
+    <label className="console-check"><input type="checkbox" checked={draft.mark_shipped} onChange={(e) => set({ mark_shipped: e.target.checked })} /> Mark the order as shipped (the customer gets an SMS)</label>
+    <button className="btn btn-primary" disabled={busy}>{busy ? 'Booking…' : `Book parcel with ${couriers.find((c) => c.id === draft.courier)?.name}`}</button>
+    {note}
+  </form>;
 }
 
 export function InventoryEditor({ products, call, refresh, close }) {

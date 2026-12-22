@@ -222,6 +222,11 @@ create table if not exists admin_shipments (
   cod_received numeric(18, 2),
   updated_at timestamptz not null default now()
 );
+-- Parcels booked through a courier connection (Steadfast, Pathao).
+alter table admin_shipments add column if not exists consignment_id varchar(60) not null default '';
+alter table admin_shipments add column if not exists courier_status varchar(60) not null default '';
+alter table admin_shipments add column if not exists cod_amount numeric(18, 2);
+create index if not exists admin_shipments_consignment on admin_shipments (consignment_id) where consignment_id <> '';
 drop trigger if exists admin_shipments_touch on admin_shipments;
 create trigger admin_shipments_touch before update on admin_shipments
   for each row execute function touch_updated_at();

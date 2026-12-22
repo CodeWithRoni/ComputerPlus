@@ -153,5 +153,5 @@ export async function sitemap(origin) {
 
 export function robots(origin) {
   return ['User-agent: *', 'Disallow: /admin.html', 'Disallow: /api', 'Disallow: /account', 'Disallow: /cart',
-    'Disallow: /checkout', 'Disallow: /compare', 'Disallow: /done/', 'Disallow: /pay/', '', `Sitemap: ${new URL('/sitemap.xml', origin).href}`, ''].join('\n');
+    'Disallow: /checkout', 'Disallow: /compare', 'Disallow: /done/', 'Disallow: /pay/', 'Disallow: /courier/', '', `Sitemap: ${new URL('/sitemap.xml', origin).href}`, ''].join('\n');
 }

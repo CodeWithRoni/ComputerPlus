@@ -16,7 +16,8 @@ node backend/postgres/manage.js migrate
 printf 'admin\nadmin@example.com\nsecret-pass\nsecret-pass\n' | node backend/postgres/manage.js create-admin > /dev/null
 
 LOGS="$(mktemp -d)"
-STORE_URL=http://127.0.0.1:3001/ PORT=3001 SSLCOMMERZ_API_BASE=http://127.0.0.1:2527 node backend/postgres/server.js > "$LOGS/shop.log" 2>&1 &
+STORE_URL=http://127.0.0.1:3001/ PORT=3001 SSLCOMMERZ_API_BASE=http://127.0.0.1:2527 \
+  STEADFAST_API_BASE=http://127.0.0.1:2528/sf PATHAO_API_BASE=http://127.0.0.1:2528/pa node backend/postgres/server.js > "$LOGS/shop.log" 2>&1 &
 SHOP=$!
 STORE_URL=http://127.0.0.1:3002/ PORT=3002 SMTP_URL='smtp://127.0.0.1:2525?ignoreTLS=true' MAIL_FROM='Computer Plus <shop@example.com>' \
   SHOP_EMAIL=orders@example.com SMS_URL='http://127.0.0.1:2526/send?key=secret&to={to}&msg={message}' SMS_OK='SUBMITTED' SMS_ALLOW_LOCAL=1 \
@@ -41,6 +42,7 @@ step "Sample products" node tests/demo-data.mjs
 step "Browser: compare, filters, reviews, offers, pages" node tests/browser-features.mjs
 step "Search engines: titles, product data, sitemap" node tests/seo-check.mjs
 step "Online payment (SSLCommerz)" node tests/payment-flow.mjs
+step "Couriers (Steadfast, Pathao)" node tests/courier-flow.mjs
 # Email arrives through a local test mail server; give a slow delivery one more try.
 step "Browser: email links" bash -c 'node tests/browser-email.mjs || { echo "(trying once more)"; node tests/browser-email.mjs; }'
 step "API: email flows" node tests/email-flow.mjs
