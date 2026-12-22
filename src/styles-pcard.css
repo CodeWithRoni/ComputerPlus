@@ -79,13 +79,13 @@
 .pcard.pcard .pcard-actions .pcard-buy svg { flex: none; width: 17px; height: 17px; }
 .pcard.pcard .pcard-soldout { flex: 1; display: flex; align-items: center; justify-content: center; height: 40px; border-radius: 11px; background: var(--panel-2); }
 .pcard.pcard .pcard-compare {
-  flex: none; position: relative; width: 40px; height: 40px; padding: 0; display: grid; place-items: center;
+  flex: none; position: relative; width: 40px; height: 40px; min-height: 0; padding: 0; display: block; overflow: hidden; line-height: 0; align-self: stretch;
   border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2); color: var(--muted); font-size: 0; cursor: pointer;
   transition: color .2s, border-color .2s, background-color .2s;
 }
 .pcard.pcard .pcard-compare > span[aria-hidden] { display: none; }
 .pcard.pcard .pcard-compare::before {
-  content: ''; width: 18px; height: 18px; background: currentColor;
+  content: ''; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; background: currentColor;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v16M17 4v16M3 8l4-4 4 4M13 16l4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4v16M17 4v16M3 8l4-4 4 4M13 16l4 4 4-4'/%3E%3C/svg%3E") center / contain no-repeat;
 }
@@ -208,5 +208,8 @@
 }
 
 /* Wider product cards: about 5 across on the homepage, 4 beside the filters */
-.grid.retail-product-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); gap: 18px; }
-@media (max-width: 760px) { .grid.retail-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+.retail-shell .wrap { max-width: 1372px; }
+.grid.retail-product-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 1fr)); gap: 22px; }
+.shop-layout .grid.retail-product-grid { gap: 26px; }
+.retail-shell .pcard .pcard-actions { align-items: stretch; }
+@media (max-width: 760px) { .grid.retail-product-grid, .shop-layout .grid.retail-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
