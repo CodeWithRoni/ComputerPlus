@@ -36,6 +36,9 @@ for (const [id, price, stock] of [['cpu-a', 20000, 5], ['ram-b', 5000, 10]]) {
 const catalog = await api('shop.catalog');
 check('catalog lists products with attributes', catalog.products.length === 2 && catalog.products.find((p) => p.id === 'cpu-a').attribute_value_ids[0] === opt.id);
 check('catalog prices are numbers', typeof catalog.products[0].price === 'number');
+await api('admin.taxonomy.save', { kind: 'brand', id: brand.id, name: 'Testbrand', logo: 'https://cdn.example.com/testbrand.png' }, T);
+check('brand logo is saved and shown in the catalog', (await api('shop.catalog')).brands.find((b) => b.id === brand.id)?.logo === 'https://cdn.example.com/testbrand.png');
+await expectError('brand logo must be an https link', api('admin.taxonomy.save', { kind: 'brand', id: brand.id, name: 'Testbrand', logo: 'javascript:alert(1)' }, T), /HTTPS/);
 await expectError('deleting a used brand', api('admin.taxonomy.delete', { kind: 'brand', id: brand.id }, T), /still in use/);
 
 await api('admin.workspace.save', { section: 'coupons', data: { title: 'save10', rate: '10', status: 'Active', notes: '' } }, T);

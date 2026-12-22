@@ -1,15 +1,17 @@
 import { useRef, useState } from 'react';
 import AdminAttributes from './AdminAttributes';
 import { downloadTaxonomy, readTaxonomy } from '../lib/taxonomyExcel';
+import { ImageField } from './AdminStore';
+import { imageSpecs } from '../lib/imageSpecs';
 
 const sections = {
   group: { title: 'Categories', singular: 'category', icon: 'box', description: 'Top-level groups shown in the storefront navigation.' },
   category: { title: 'Subcategories', singular: 'subcategory', icon: 'branches', description: 'Organize products within a parent category.' },
   brand: { title: 'Brands', singular: 'brand', icon: 'tag', description: 'Manage product manufacturers and brand filters.' },
 };
-const newEntry = (kind) => ({ kind, id: '', group_id: '', name: '' });
+const newEntry = (kind) => ({ kind, id: '', group_id: '', name: '', ...(kind === 'brand' ? { logo: '' } : {}) });
 
-function TaxonomyCard({ kind, items, groups, busy, save, remove, importRows, Icon }) {
+function TaxonomyCard({ kind, items, groups, busy, save, remove, importRows, upload, Icon }) {
   const { title, singular, icon, description } = sections[kind];
   const [entry, setEntry] = useState(null);
   const [search, setSearch] = useState('');
@@ -93,13 +95,16 @@ function TaxonomyCard({ kind, items, groups, busy, save, remove, importRows, Ico
           </select>
         </label>}
         <label className="field"><span>Name</span><input required maxLength={100} disabled={disabled} value={entry.name} onChange={(event) => change('name', event.target.value)} /></label>
+        {kind === 'brand' && <ImageField label="Brand logo" spec={imageSpecs.brand_logo} value={entry.logo || ''} upload={upload} busy={disabled}
+          onChange={(value) => change('logo', value)} />}
         <div className="console-row-actions">
-          <button className="btn btn-primary" disabled={disabled || !entry.name.trim()}>{entry.id ? 'Save name' : `Create ${singular}`}</button>
+          <button className="btn btn-primary" disabled={disabled || !entry.name.trim()}>{entry.id ? (kind === 'brand' ? 'Save brand' : 'Save name') : `Create ${singular}`}</button>
           <button type="button" className="btn" disabled={disabled} onClick={() => setEntry(null)}>Cancel</button>
         </div>
       </form>}
       {visible.length ? <ul className="taxonomy-list">
         {visible.map((item) => <li key={JSON.stringify([item.group_id, item.id])}>
+          {kind === 'brand' && <span className="taxonomy-logo" data-empty={!item.logo}>{item.logo ? <img src={item.logo} alt="" loading="lazy" /> : item.name.slice(0, 2)}</span>}
           <div><strong>{item.name}</strong>
             {item.group_name && <small>{item.group_name}</small>}
             {kind === 'group' && <small>{item.categories.length} {item.categories.length === 1 ? 'subcategory' : 'subcategories'}</small>}

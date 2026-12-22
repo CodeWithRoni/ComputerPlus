@@ -15,7 +15,7 @@ async function snapshot() {
     query(pool, 'select settings from store_settings where singleton = 1'),
     query(pool, 'select id, name from product_groups order by name'),
     query(pool, 'select id, name, group_id from product_categories order by name'),
-    query(pool, 'select id, name from product_brands order by name'),
+    query(pool, 'select id, name, logo from product_brands order by name'),
     query(pool, 'select id, name from attributes order by name, id'),
     query(pool, 'select id, name, attribute_id from attribute_values order by name, id'),
   ]);
@@ -118,7 +118,9 @@ async function saveTaxonomy(action, p) {
   await transaction(async (db) => {
     const [row] = await query(db, `select id from ${table} where ${where} for update`, keys);
     const nameParam = '$' + (keys.length + 1);
-    if (row) await query(db, `update ${table} set name = ${nameParam} where ${where}`, [...keys, p.name]);
+    if (p.kind === 'brand') await query(db, `insert into product_brands (id, name, logo) values ($1, $2, $3)
+      on conflict (id) do update set name = excluded.name, logo = excluded.logo`, [p.id, p.name, p.logo || '']);
+    else if (row) await query(db, `update ${table} set name = ${nameParam} where ${where}`, [...keys, p.name]);
     else if (category) await query(db, 'insert into product_categories (id, group_id, name) values ($1, $2, $3)', [...keys, p.name]);
     else await query(db, `insert into ${table} (id, name) values ($1, $2)`, [...keys, p.name]);
   });

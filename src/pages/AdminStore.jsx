@@ -1,31 +1,53 @@
 import { useState } from 'react';
 import { storeTagline } from '../lib/brand';
+import { checkImage, imageSpecs, uploadLimit } from '../lib/imageSpecs';
 
-export function ImageField({ label, value, onChange, upload, busy }) {
+export function ImageHint({ spec, size, compact }) {
+  if (!spec) return <small className="image-hint-plain">{uploadLimit}</small>;
+  const fit = checkImage(spec, size?.[0], size?.[1]);
+  if (compact) return fit && <p className="image-hint-check" data-ok={fit.ok}>{fit.ok ? '✓' : '!'} {fit.text}</p>;
+  return <div className="image-hint" role="note">
+    <div className="image-hint-size">
+      <span className="image-hint-frame" style={{ aspectRatio: `${spec.width} / ${spec.height}` }} aria-hidden="true" />
+      <div><strong>{spec.width} × {spec.height} px</strong><small>{spec.shape}</small></div>
+    </div>
+    <ul>
+      <li><b>Format:</b> {spec.formats}</li>
+      <li><b>File size:</b> {uploadLimit}{spec.weight ? `, ${spec.weight}` : ''}</li>
+      <li>{spec.note}</li>
+    </ul>
+    {fit && <p className="image-hint-check" data-ok={fit.ok}>{fit.ok ? '✓' : '!'} {fit.text}</p>}
+  </div>;
+}
+
+export function ImageField({ label, value, onChange, upload, busy, spec, compact }) {
+  const [size, setSize] = useState(null);
+  const shown = value?.startsWith('https://') || value?.startsWith('/') ? value : '';
   return <div className="console-media">
-    <label className="field"><span>{label}</span>
-      <input type="url" placeholder="https://…" value={value || ''} onChange={(event) => onChange(event.target.value)} />
+    <label className="field"><span>{label}{spec && <em className="image-hint-tag">{spec.width} × {spec.height} px</em>}</span>
+      <input type="url" placeholder="https://…" value={value || ''} onChange={(event) => { setSize(null); onChange(event.target.value); }} />
     </label>
     <div className="console-media-tools">
-      {value?.startsWith('https://') && <img src={value} alt="" loading="lazy" />}
+      {shown && <img src={shown} alt="" loading="lazy" onLoad={(event) => setSize([event.currentTarget.naturalWidth, event.currentTarget.naturalHeight])}
+        onError={() => setSize(null)} />}
       <label className="btn console-upload">
         Upload image
         <input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/x-icon,image/vnd.microsoft.icon,.ico"
           aria-label={`Upload ${label}`} disabled={busy} onChange={(event) => {
             const file = event.target.files[0];
             event.target.value = '';
-            if (file) upload(file, onChange);
+            if (file) upload(file, (link) => { setSize(null); onChange(link); });
           }} />
       </label>
-      <small>Up to 3 MB</small>
     </div>
+    <ImageHint spec={spec} size={shown ? size : null} compact={compact} />
   </div>;
 }
 
 export function StoreSettings({ initial, save, upload, busy, section }) {
   const [draft, setDraft] = useState(initial);
   const change = (key, value) => setDraft((current) => ({ ...current, [key]: value }));
-  const media = (key, label) => <ImageField key={key} label={label} value={draft[key]} onChange={(value) => change(key, value)} upload={upload} busy={busy} />;
+  const media = (key, label) => <ImageField key={key} label={label} spec={imageSpecs[key]} value={draft[key]} onChange={(value) => change(key, value)} upload={upload} busy={busy} />;
   const field = (key, label, props = {}) => <label key={key} className="field"><span>{label}</span>
     <input {...props} value={draft[key] ?? (key === 'low_stock_threshold' ? 5 : '')}
       onChange={(event) => change(key, event.target.value)} />
@@ -67,7 +89,7 @@ export function StoreSettings({ initial, save, upload, busy, section }) {
       {slides.map((slide, index) => <div key={index} className="console-slide">
         <b>Slide {index + 1}</b>
         <div className="console-settings-grid">
-          <ImageField label={`Slide ${index + 1} image`} value={slide.image} onChange={(image) => setSlide(index, { image })} upload={upload} busy={busy} />
+          <ImageField label={`Slide ${index + 1} image`} spec={imageSpecs.slide} value={slide.image} onChange={(image) => setSlide(index, { image })} upload={upload} busy={busy} />
           <label className="field"><span>Opens</span><input value={slide.link || ''} placeholder="/products?g=laptop or https://…" onChange={(event) => setSlide(index, { link: event.target.value })} /></label>
           <label className="field"><span>Description (for screen readers and search)</span><input value={slide.alt || ''} maxLength={120} onChange={(event) => setSlide(index, { alt: event.target.value })} /></label>
         </div>

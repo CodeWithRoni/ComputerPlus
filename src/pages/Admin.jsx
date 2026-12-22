@@ -7,6 +7,7 @@ import { useShop } from '../lib/store';
 import { money, fdatetime } from '../lib/format';
 import { paymentMethod, paymentState } from '../lib/adminLabels';
 import { ImageField, StoreSettings } from './AdminStore';
+import { imageSpecs } from '../lib/imageSpecs';
 import AdminFooter from './AdminFooter';
 import AdminNavigation, { adminPageGroup, adminPageTitles } from './AdminNavigation';
 import AdminWorkspace from './AdminWorkspace';
@@ -239,10 +240,10 @@ function ProductEditor({ product, groups, brands, attributes = [], upload, exist
 
             <section className="editor-card">
               <h3>Images</h3>
-              <ImageField label="Main image" value={product.image} onChange={(value) => onChange('image', value)} upload={upload} busy={busy} />
+              <ImageField label="Main image" spec={imageSpecs.product} value={product.image} onChange={(value) => onChange('image', value)} upload={upload} busy={busy} />
               <div className="console-gallery">
                 {(product.gallery || []).map((link, index) => <div key={index} className="console-gallery-row">
-                  <ImageField label={`Picture ${index + 2}`} value={link} onChange={(value) => onChange('gallery', product.gallery.map((old, i) => i === index ? value : old))} upload={upload} busy={busy} />
+                  <ImageField label={`Picture ${index + 2}`} spec={imageSpecs.gallery} compact value={link} onChange={(value) => onChange('gallery', product.gallery.map((old, i) => i === index ? value : old))} upload={upload} busy={busy} />
                   <button type="button" className="btn btn-sm" onClick={() => onChange('gallery', product.gallery.filter((_, i) => i !== index))} aria-label={`Remove picture ${index + 2}`}>Remove</button>
                 </div>)}
                 {(product.gallery || []).length < 8 && <button type="button" className="btn btn-sm" onClick={() => onChange('gallery', [...(product.gallery || []), ''])}>+ Add another picture</button>}
@@ -665,7 +666,7 @@ export default function Admin() {
           openInventory={(low = false) => { switchSection('products'); if (low === true) setStockFilter('low'); }} openCustomers={() => switchSection('customers')} />
         : tab === 'monitoring' ? <LiveMonitoring orders={orders} lowStock={lowStock} lastSync={lastSync} busy={busy} refresh={() => run(() => refresh())} />
         : tab === 'documents' ? <OrderDocuments orders={orders} settings={store.settings} />
-        : tab === 'media' ? <MediaLibrary products={products} settings={store.settings} upload={upload} busy={busy} />
+        : tab === 'media' ? <MediaLibrary products={products} settings={store.settings} brands={store.brands} upload={upload} busy={busy} />
         : tab === 'customers' || tab === 'segments' ? <Customers key={tab} orders={orders} segmented={tab === 'segments'} /> : tab === 'reports' ? <CommerceReports call={commerce} /> : tab === 'health' ? (
         <section className="console-panel">
           <div className="console-panel-heading"><div><h2>Store status</h2><p>Everything this admin panel last heard from the store.</p></div>
@@ -678,7 +679,7 @@ export default function Admin() {
           </div>
         </section>
       ) : tab === 'taxonomy' ? (
-        <AdminTaxonomy groups={store.groups} brands={store.brands} attributes={store.attributes} busy={busy} Icon={Icon}
+        <AdminTaxonomy groups={store.groups} brands={store.brands} attributes={store.attributes} busy={busy} Icon={Icon} upload={upload}
           changeAttribute={(action, entry, done) => changeStore(`admin.attribute.${action}`, entry, 'Attribute options updated', done)}
           importRows={(kind, rows, done) => run(async () => {
             const { added, skipped } = await request(token, 'admin.taxonomy.import', { kind, rows });

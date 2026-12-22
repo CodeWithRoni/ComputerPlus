@@ -223,3 +223,10 @@
 .compare-controls .check input { flex: none; width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; accent-color: var(--retail-accent); }
 .pcard-foot { flex-wrap: wrap; }
 .pcard-foot .compare-toggle { flex-basis: 100%; }
+
+/* Brand logos */
+.home-brands img { display: block; max-width: 100%; height: 40px; object-fit: contain; }
+.brand-grid .brand-tile-logo { width: 100%; height: 56px; object-fit: contain; margin-bottom: 8px; }
+.pdp-brand a { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; }
+.pdp-brand img { height: 20px; width: auto; max-width: 70px; object-fit: contain; }
+.pdp-brand a:hover b { color: var(--aqua); }

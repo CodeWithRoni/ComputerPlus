@@ -3,6 +3,7 @@ import { paymentMethod, paymentState } from '../lib/adminLabels';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import { money, fdatetime } from '../lib/format';
+import { imageSpecs } from '../lib/imageSpecs';
 
 export function LiveMonitoring({ orders, lowStock, refresh, lastSync, busy }) {
   const [auto, setAuto] = useState(false);
@@ -63,7 +64,22 @@ export function OrderDocuments({ orders, settings }) {
   </section>;
 }
 
-export function MediaLibrary({ products, settings, upload, busy }) {
+export function ImageSizeGuide() {
+  return <details className="image-guide" open>
+    <summary>Picture size guide — which size goes where</summary>
+    <p>Each picture can be up to 3 MB. A bigger picture with the same shape is fine; a different shape gets cut or shows empty space.</p>
+    <div className="console-table-wrap"><table className="console-table">
+      <thead><tr><th>Picture</th><th>Size</th><th>Shape</th><th>Format</th><th>Where it shows</th></tr></thead>
+      <tbody>{Object.entries(imageSpecs).map(([key, spec]) => <tr key={key}>
+        <td><strong>{spec.title}</strong></td>
+        <td className="image-guide-size"><span className="image-hint-frame" style={{ aspectRatio: `${spec.width} / ${spec.height}` }} aria-hidden="true" />{spec.width} × {spec.height} px</td>
+        <td>{spec.shape}</td><td>{spec.formats}{spec.weight ? `, ${spec.weight}` : ''}</td><td>{spec.note}</td>
+      </tr>)}</tbody>
+    </table></div>
+  </details>;
+}
+
+export function MediaLibrary({ products, settings, brands = [], upload, busy }) {
   const [newAsset, setNewAsset] = useState('');
   const [copied, setCopied] = useState('');
   const entries = new Map();
@@ -75,7 +91,10 @@ export function MediaLibrary({ products, settings, upload, busy }) {
   include(settings.footer?.logo || settings.footer_logo, 'Footer logo');
   include(settings.favicon, 'Browser icon');
   include(settings.banner_image, 'Homepage banner');
-  products.forEach(({ name, image }) => include(image, name));
+  include(settings.registration_email?.logo, 'Email logo');
+  (settings.banner_slides || []).forEach(({ image }, i) => include(image, `Homepage slide ${i + 1}`));
+  brands.forEach(({ name, logo }) => include(logo, `${name} logo`));
+  products.forEach(({ name, image, gallery }) => { include(image, name); (gallery || []).forEach((link) => include(link, `${name} (extra picture)`)); });
   include(newAsset, 'Just uploaded');
   return <section className="console-panel">
     <div className="console-panel-heading"><div><h2>Store images</h2><p>See the images currently used in your catalog and branding. Uploaded images appear here permanently once assigned to a product or setting.</p></div>
@@ -94,6 +113,7 @@ export function MediaLibrary({ products, settings, upload, busy }) {
       }}>{copied === url ? 'Copied' : 'Copy URL'}</button>
     </article>)}</div> : <p className="console-empty">No custom images in use yet.</p>}
     {copied === 'error' && <p role="alert">The browser could not copy the link. Open the image to copy its address.</p>}
+    <ImageSizeGuide />
   </section>;
 }
 

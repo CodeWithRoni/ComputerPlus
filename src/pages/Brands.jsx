@@ -30,6 +30,7 @@ export default function Brands() {
         {visible.filter((b) => (/[a-z]/i.test(b.name[0]) ? b.name[0].toUpperCase() : '#') === letter).map((b) => {
           const count = counts.get(b.id) || 0;
           return <li key={b.id}><Link to={`/products?b=${encodeURIComponent(b.id)}`} data-empty={count === 0}>
+            {b.logo && <img className="brand-tile-logo" src={b.logo} alt="" loading="lazy" />}
             <strong>{b.name}</strong><small>{count ? `${count} product${count === 1 ? '' : 's'}` : 'Coming soon'}</small>
           </Link></li>;
         })}

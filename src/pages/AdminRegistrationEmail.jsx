@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ImageField } from './AdminStore';
+import { imageSpecs } from '../lib/imageSpecs';
 import { footerSettings } from '../lib/footer';
 import { cleanRegistrationEmail, registrationEmailDefaults, registrationEmailTemplate } from '../../supabase/functions/geargrid-api/registration-email';
 
@@ -46,7 +47,7 @@ export default function AdminRegistrationEmail({ settings, shop, busy, upload, s
   return <div className="console-registration-email">
     <form className="console-panel console-settings" onSubmit={(event) => { event.preventDefault(); save(draft); }}>
       <div className="console-panel-heading"><div><h2>Email branding</h2><p>Customize the email customers receive after registration. Use a PNG or JPEG logo for broad email client support.</p></div></div>
-      <ImageField label="Email logo or icon" value={draft.logo} onChange={(value) => change('logo', value)} upload={upload} busy={busy} />
+      <ImageField label="Email logo or icon" spec={imageSpecs.email_logo} value={draft.logo} onChange={(value) => change('logo', value)} upload={upload} busy={busy} />
       <div className="console-settings-grid">
         {fields.map(([key, label, maxLength, type]) => <label key={key} className="field"><span>{label}</span>
           <input value={draft[key]} type={type || 'text'} maxLength={maxLength} onChange={(event) => change(key, event.target.value)} />

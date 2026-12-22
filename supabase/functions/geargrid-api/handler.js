@@ -139,6 +139,7 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
           || (saving ? !name || name.length > 100 : !id)) throw new Error('Enter a valid catalog name and group');
         return consoleData(saving ? 'taxonomy_save' : 'taxonomy_delete', {
           kind, id: id || crypto.randomUUID(), name, group_id: groupId,
+          ...(kind === 'brand' && saving ? { logo: httpsUrl(payload.logo) } : {}),
         });
       }
       case 'admin.product.delete': {

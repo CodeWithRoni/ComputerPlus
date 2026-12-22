@@ -120,7 +120,8 @@ export default function Home() {
           <h2 id="brands-title">Popular brands</h2>
           <Link to="/brands" className="retail-section-link">All brands <span aria-hidden="true">→</span></Link>
         </div>
-        <ul className="home-brands">{shopBrands.map((b) => <li key={b.id}><Link to={`/products?b=${encodeURIComponent(b.id)}`}>{b.name}</Link></li>)}</ul>
+        <ul className="home-brands">{shopBrands.map((b) => <li key={b.id}><Link to={`/products?b=${encodeURIComponent(b.id)}`} title={b.name}>
+          {b.logo ? <img src={b.logo} alt={b.name} loading="lazy" /> : b.name}</Link></li>)}</ul>
       </section>}
 
       {articles.length > 0 && <section className="retail-section" aria-labelledby="articles-title">

@@ -19,7 +19,8 @@ export default function Product({ session }) {
   const title = p ? (p.seo?.title || `${p.name} Price in Bangladesh | ${shop.name}`) : '';
   useEffect(() => { if (title) document.title = title; }, [title]);
   if (!p) return <Empty title="This product is not available"><Link className="btn" to="/products">See all products</Link></Empty>;
-  const brand = brands.find((b) => b.id === p.brand_id)?.name;
+  const brandRow = brands.find((b) => b.id === p.brand_id);
+  const brand = brandRow?.name;
   const group = groups.find((g) => g.id === p.group_id), cat = group?.categories.find((c) => c.id === p.category_id);
   const images = (p.images || []).length ? p.images : [null];
   const details = [['Brand',brand],['Model',p.sku],['Category',cat?.name || group?.name],['CPU socket',p.pc_specs?.socket],['Memory type',p.pc_specs?.memory],['Warranty',p.warranty_days > 0 ? warrantyText(p.warranty_days) : null],
@@ -47,7 +48,8 @@ export default function Product({ session }) {
             {isOffer(p) && <span>Regular price: <b><s>{money(p.compare_at_price, shop.currency)}</s></b></span>}
             <span>Status: <b className={p.in_stock ? 'ok' : 'bad'}>{p.in_stock ? 'In stock' : 'Out of stock'}</b></span>
             {p.sku && <span>Product code: <b>{p.sku}</b></span>}
-            {brand && <span>Brand: <b>{brand}</b></span>}
+            {brand && <span className="pdp-brand">Brand: <Link to={`/products?b=${encodeURIComponent(p.brand_id)}`}>
+              {brandRow.logo && <img src={brandRow.logo} alt="" loading="lazy" />}<b>{brand}</b></Link></span>}
           </div>
           {p.reviews > 0 && <a className="pdp-rating" href="#reviews" onClick={jump('reviews')}>
             <Stars rating={p.rating} size={16} /> {Number(p.rating).toFixed(1)} · {p.reviews} review{p.reviews === 1 ? '' : 's'}</a>}
