@@ -5,5 +5,6 @@ import Admin from './pages/Admin';
 import './styles-startech.css';
 import './styles.css';
 import './styles-admin.css';
+import './styles-admin-modern.css';
 
 createRoot(document.getElementById('root')).render(<React.StrictMode><BrowserRouter><div className="admin-standalone"><Admin /></div></BrowserRouter></React.StrictMode>);

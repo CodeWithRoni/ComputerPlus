@@ -44,7 +44,7 @@ async function describe(path, params, origin) {
   const product = /^\/p\/([^/]+)$/.exec(path);
   if (product) {
     const id = decodeURIComponent(product[1]);
-    const [p] = await query(pool, `select p.id, p.name, p.sku, p.description, p.price, p.compare_at_price, p.stock, p.image, p.gallery,
+    const [p] = await query(pool, `select p.id, p.name, p.sku, p.description, p.price, p.compare_at_price, p.stock, p.image, p.gallery, p.seo,
       b.name as brand, coalesce(c.name, g.name) as category,
       (select round(avg(rating)::numeric, 1) from product_reviews r where r.product_id = p.id and r.status = 'published') as rating,
       (select count(*) from product_reviews r where r.product_id = p.id and r.status = 'published') as reviews
@@ -56,8 +56,8 @@ async function describe(path, params, origin) {
     const price = Number(p.price).toLocaleString('en-IN');
     return {
       ...page, type: 'product', canonical: url,
-      title: `${p.name} Price in Bangladesh | ${shop}`,
-      description: plain(p.description, 155) || `Buy ${p.name}${p.brand ? ` by ${p.brand}` : ''} at ৳${price} from ${shop}. ${p.stock > 0 ? 'In stock' : 'Out of stock'}, delivery across Bangladesh.`,
+      title: p.seo?.title || `${p.name} Price in Bangladesh | ${shop}`,
+      description: p.seo?.description || plain(p.description, 155) || `Buy ${p.name}${p.brand ? ` by ${p.brand}` : ''} at ৳${price} from ${shop}. ${p.stock > 0 ? 'In stock' : 'Out of stock'}, delivery across Bangladesh.`,
       image: httpsImage(p.image) || page.image,
       data: {
         '@context': 'https://schema.org', '@type': 'Product', name: p.name, url, sku: p.sku || p.id,

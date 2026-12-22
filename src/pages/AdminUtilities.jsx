@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { money } from '../lib/format';
+import { paymentMethod, paymentState } from '../lib/adminLabels';
 import { useShop } from '../lib/store';
 import { orderDate } from './AdminInsights';
 
@@ -49,14 +50,14 @@ export default function AdminUtilities({ tab, orders, busy, save }) {
     <div className="console-toolbar">
       <input type="search" aria-label="Find order number" placeholder="Find order number" value={query} onChange={(event) => setQuery(event.target.value)} />
       <select aria-label="Payment method" value={method} onChange={(event) => setMethod(event.target.value)}>
-        <option value="">All methods</option><option value="cod">Cash on delivery</option><option value="bkash">bKash</option>
+        <option value="">All methods</option><option value="cod">Cash on delivery</option><option value="bkash">bKash</option><option value="online">Online (SSLCommerz)</option>
       </select>
     </div>
     {filtered.length ? <div className="console-table-scroll" role="region" aria-label="Order payments" tabIndex={0}>
       <table className="console-table"><thead><tr>{['Order', 'Date', 'Method', 'Payment status', 'Order total'].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
-        <tbody>{filtered.map((order) => <tr key={order.order_no}><td>{order.order_no}</td><td>{orderDate(order.created_at)}</td>
-          <td>{order.payment === 'cod' ? 'Cash on delivery' : order.payment === 'bkash' ? 'bKash' : order.payment}</td>
-          <td>{order.payment_status || 'Unrecorded'}</td><td>{money(order.total, 'BDT')}</td></tr>)}</tbody>
+        <tbody>{filtered.map((order) => <tr key={order.order_no}><td><strong>{order.order_no}</strong></td><td>{orderDate(order.created_at)}</td>
+          <td>{paymentMethod(order.payment)}</td>
+          <td><span className={`console-badge console-badge-${paymentState(order.payment_status)[1]}`}>{paymentState(order.payment_status)[0]}</span></td><td><strong>{money(order.total, 'BDT')}</strong></td></tr>)}</tbody>
       </table>
     </div> : <p className="console-empty">No matching orders.</p>}
   </section>;

@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useState } from 'react';
 import { fdatetime, money } from '../lib/format';
+import { actionLabel, isReadAction } from '../lib/adminLabels';
 
 const formDefinitions = {
   returns: [['Requested','Approved','Received','Closed','Rejected'], [['title','Reason'],['reference','Order number'],['notes','Return or exchange details']]],
@@ -34,36 +35,90 @@ const download = (name, body, type) => {
   setTimeout(() => URL.revokeObjectURL(url), 500);
 };
 
+// What one record is called on each page, for the "New …" button and the form title.
+const singular = {
+  returns: 'return', tickets: 'ticket', coupons: 'coupon', campaigns: 'campaign', pages: 'page', articles: 'article',
+  payouts: 'payout', taxRules: 'tax rule', notifications: 'note',
+};
+const tone = (status) => /^(Active|Published|Resolved|Approved|Reconciled|Received|Read|Closed)$/.test(status) ? 'ok'
+  : /^(Rejected|Inactive|Archived)$/.test(status) ? 'muted' : 'warn';
+
 function AdminRecords({ tab, rows, submit, disabled }) {
   const [editing, setEditing] = useState(null);
+  const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState('');
   const [statuses, fields] = formDefinitions[tab];
   const defaults = { status: statuses[0], channel: 'Email' };
+  const word = singular[tab] || 'record';
+  const close = () => { setEditing(null); setOpen(false); };
+  const shown = rows.filter((row) => !filter || [row.data.title, row.data.reference, row.data.slug].some((v) => String(v || '').toLowerCase().includes(filter.toLowerCase())));
+  const formOpen = open || editing;
   return <>
-    <p>{help[tab]}</p>
-    <form key={editing?.id || 'new'} className="console-settings" onSubmit={(event) => {
-      event.preventDefault();
-      const form = event.currentTarget;
-      const data = Object.fromEntries(new FormData(form));
-      submit('save', { id: editing?.id, section: tab, data }, () => { setEditing(null); form.reset(); });
-    }}>
-      <div className="console-settings-grid">
-        {fields.map(([name, label, type]) => <label className="field" key={name}><span>{label}</span>
-          {name === 'notes' ? <textarea name={name} rows={4} maxLength={5000} defaultValue={editing?.data[name]} />
-            : name === 'channel' ? <select name={name} defaultValue={editing?.data[name] || defaults.channel}><option>Email</option><option>SMS</option></select>
-              : <input name={name} type={type || 'text'} step={type === 'number' ? '0.01' : undefined} min={type === 'number' ? 0 : undefined}
-                maxLength={160} required={name !== 'reference' || tab === 'returns'} defaultValue={editing?.data[name]} />}
-        </label>)}
-        <label className="field"><span>Status</span><select name="status" defaultValue={editing?.data.status || defaults.status}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></label>
+    {formOpen && <section className="console-panel console-record-form">
+      <div className="console-panel-heading"><div><h2>{editing ? `Edit ${word}` : `New ${word}`}</h2><p>{help[tab]}</p></div>
+        <button type="button" className="btn" onClick={close}>Close</button></div>
+      <form key={editing?.id || 'new'} className="console-settings" onSubmit={(event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const data = Object.fromEntries(new FormData(form));
+        submit('save', { id: editing?.id, section: tab, data }, () => { close(); form.reset(); });
+      }}>
+        <div className="console-settings-grid">
+          {fields.map(([name, label, type]) => <label className={`field${name === 'notes' ? ' console-wide' : ''}`} key={name}><span>{label}</span>
+            {name === 'notes' ? <textarea name={name} rows={name === 'notes' && ['pages', 'articles'].includes(tab) ? 12 : 5} maxLength={5000} defaultValue={editing?.data[name]} />
+              : name === 'channel' ? <select name={name} defaultValue={editing?.data[name] || defaults.channel}><option>Email</option><option>SMS</option></select>
+                : <input name={name} type={type || 'text'} step={type === 'number' ? '0.01' : undefined} min={type === 'number' ? 0 : undefined}
+                  maxLength={160} required={name !== 'reference' || tab === 'returns'} defaultValue={editing?.data[name]} />}
+          </label>)}
+          <label className="field"><span>Status</span><select name="status" defaultValue={editing?.data.status || defaults.status}>{statuses.map((status) => <option key={status}>{status}</option>)}</select></label>
+        </div>
+        <div className="console-form-actions"><button type="button" className="btn" onClick={close}>Cancel</button>
+          <button type="submit" className="btn btn-primary" disabled={disabled}>{editing ? 'Save changes' : `Add ${word}`}</button></div>
+      </form>
+    </section>}
+    <section className="console-panel">
+      <div className="console-panel-heading">
+        <div><h2>{rows.length} {rows.length === 1 ? word : word + 's'}</h2>{!formOpen && <p>{help[tab]}</p>}</div>
+        {!formOpen && <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>+ New {word}</button>}
       </div>
-      <div className="console-row-actions"><button type="submit" className="btn btn-primary" disabled={disabled}>{editing ? 'Save changes' : 'Add record'}</button>
-        {editing && <button type="button" className="btn" onClick={() => setEditing(null)}>Cancel</button>}</div>
-    </form>
-    {rows.length ? <div className="console-table-wrap"><table className="console-table"><thead><tr><th>Title</th><th>Status</th><th>Updated</th><th>Actions</th></tr></thead>
-      <tbody>{rows.map((row) => <tr key={row.id}><td>{row.data.title}</td><td>{row.data.status}</td><td>{fdatetime(row.updated_at)}</td><td>
-        <div className="console-row-actions"><button type="button" className="btn" onClick={() => setEditing(row)}>Edit</button>
-          {row.data.slug && row.data.status === 'Published' && <a href={'/content/' + tab + '/' + row.data.slug} target="_blank" rel="noreferrer">View page</a>}
-          {tab === 'campaigns' && <button type="button" className="btn" onClick={() => download('campaign.txt', row.data.notes, 'text/plain')}>Export message</button>}
-        </div></td></tr>)}</tbody></table></div> : <p>No records yet.</p>}
+      {rows.length > 5 && <div className="console-toolbar"><input type="search" aria-label={`Search ${word}s`} placeholder={`Search ${word}s`} value={filter} onChange={(e) => setFilter(e.target.value)} /></div>}
+      {shown.length ? <div className="console-table-wrap"><table className="console-table"><thead><tr><th>{fields[0][1]}</th>{fields[1]?.[0] !== 'notes' && <th>{fields[1][1]}</th>}<th>Status</th><th>Updated</th><th className="console-actions-col">Actions</th></tr></thead>
+        <tbody>{shown.map((row) => <tr key={row.id}><td><strong>{row.data.title}</strong></td>
+          {fields[1]?.[0] !== 'notes' && <td>{fields[1][0] === 'rate' ? `${row.data.rate}%` : fields[1][0] === 'amount' ? money(row.data.amount, 'BDT') : row.data[fields[1][0]] || '—'}</td>}
+          <td><span className={`console-badge console-badge-${tone(row.data.status)}`}>{row.data.status}</span></td><td>{fdatetime(row.updated_at)}</td><td>
+          <div className="console-row-actions"><button type="button" className="btn btn-sm" onClick={() => { setOpen(false); setEditing(row); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Edit</button>
+            {row.data.slug && row.data.status === 'Published' && <a className="btn btn-sm" href={'/content/' + tab + '/' + row.data.slug} target="_blank" rel="noreferrer">View</a>}
+            {tab === 'campaigns' && <button type="button" className="btn btn-sm" onClick={() => download('campaign.txt', row.data.notes, 'text/plain')}>Export</button>}
+          </div></td></tr>)}</tbody></table></div>
+        : <div className="console-empty-state"><p><b>{rows.length ? 'Nothing matches your search.' : `No ${word}s yet.`}</b></p>
+          {!rows.length && !formOpen && <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>+ New {word}</button>}</div>}
+    </section>
+  </>;
+}
+
+function AdminUsers({ rows, submit, busy }) {
+  const [open, setOpen] = useState(false);
+  return <>
+    {open && <section className="console-panel console-record-form">
+      <div className="console-panel-heading"><div><h2>New administrator</h2><p>They sign in at this admin page with the username or email and password you set. Give them a role in Roles &amp; Permissions.</p></div>
+        <button type="button" className="btn" onClick={() => setOpen(false)}>Close</button></div>
+      <form className="console-settings" onSubmit={(event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        submit('createAdmin', Object.fromEntries(new FormData(form)), () => { form.reset(); setOpen(false); });
+      }}><div className="console-settings-grid">{[['username', 'Username', 'text'], ['email', 'Email', 'email'], ['password', 'Password (at least 8 characters)', 'password']].map(([name, label, type]) =>
+        <label className="field" key={name}><span>{label}</span><input required name={name} type={type} minLength={name === 'password' ? 8 : undefined} autoComplete={name === 'password' ? 'new-password' : 'off'} /></label>)}</div>
+        <div className="console-form-actions"><button type="button" className="btn" onClick={() => setOpen(false)}>Cancel</button>
+          <button type="submit" className="btn btn-primary" disabled={busy}>Add administrator</button></div>
+      </form>
+    </section>}
+    <section className="console-panel">
+      <div className="console-panel-heading"><div><h2>{rows.length} {rows.length === 1 ? 'person' : 'people'}</h2><p>Everyone who can sign in to this admin panel.</p></div>
+        {!open && <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>+ Add administrator</button>}</div>
+      <div className="console-table-wrap"><table className="console-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
+        <tbody>{rows.map(({ id, username, email, role }) => <tr key={id}><td><span className="console-person"><span className="console-avatar" aria-hidden="true">{(username || email || '?')[0].toUpperCase()}</span><strong>{username || '—'}</strong></span></td><td>{email}</td>
+          <td><span className={`console-badge console-badge-${role === 'admin' ? 'ok' : 'info'}`}>{{ admin: 'Administrator', viewer: 'Viewer', orders: 'Order operations', inventory: 'Inventory operations', finance: 'Finance reports' }[role] || role}</span></td></tr>)}</tbody></table></div>
+    </section>
   </>;
 }
 
@@ -96,6 +151,11 @@ export default function AdminWorkspace({ tab, token, request }) {
     finally { setBusy(false); }
   }
 
+  const alerts = <>{error && <p className="console-alert" role="alert">{error}</p>}
+    {notice && <p className="console-notice" role="status">{notice}</p>}</>;
+  if (formDefinitions[tab] && rows !== null) return <>{alerts}<AdminRecords tab={tab} rows={rows} submit={submit} disabled={busy} /></>;
+  if (tab === 'adminUsers' && rows !== null) return <>{alerts}<AdminUsers rows={rows} submit={submit} busy={busy} /></>;
+
   return <section className="console-panel">
     {error && <p className="console-alert" role="alert">{error}</p>}
     {notice && <p className="console-notice" role="status">{notice}</p>}
@@ -126,7 +186,14 @@ export default function AdminWorkspace({ tab, token, request }) {
           <label className="field" key={name}><span>{label}</span><input required name={name} type={type} minLength={name === 'password' ? 8 : undefined} autoComplete={name === 'password' ? 'new-password' : undefined} /></label>)}</div>
           <button type="submit" className="btn btn-primary" disabled={busy}>Add administrator</button>
         </form>}
-        {tab === 'roles' && <p>Administrators can make changes. Viewers can read store data and workspace records.</p>}
+        {tab === 'roles' && <><div className="console-panel-heading"><div><h2>Team roles</h2><p>Pick what each person can do. Changes apply the next time they sign in.</p></div></div>
+          <ul className="console-role-guide">
+            <li><b>Administrator</b> Everything, including settings, payments and the team.</li>
+            <li><b>Order operations</b> Orders, status changes and couriers.</li>
+            <li><b>Inventory operations</b> Products, prices and stock.</li>
+            <li><b>Finance reports</b> Sales reports and payments.</li>
+            <li><b>Viewer</b> Can look at everything, change nothing.</li>
+          </ul></>}
         <div className="console-table-wrap"><table className="console-table"><thead><tr><th>Username</th><th>Email</th><th>Role</th></tr></thead>
           <tbody>{rows.map(({id,username,email,role}) => <tr key={id}><td>{username}</td><td>{email}</td><td>{tab === 'roles' ?
             <select aria-label={'Role for ' + (username || email)} value={role} disabled={busy} onChange={(event) => submit('setRole', { id, role: event.target.value })}>
@@ -134,8 +201,8 @@ export default function AdminWorkspace({ tab, token, request }) {
               <option value="orders">Order operations</option><option value="inventory">Inventory operations</option>
               <option value="finance">Finance reports</option>
             </select> : role}</td></tr>)}</tbody></table></div>
-      </> : tab === 'activity' ? <><p>Latest 200 recorded admin actions.</p>{rows.length > 0 && <div className="console-table-wrap"><table className="console-table"><thead><tr><th>Admin</th><th>Action</th><th>Time</th></tr></thead><tbody>
-        {rows.map((row) => <tr key={row.id}><td>{row.actor}</td><td>{row.action}</td><td>{fdatetime(row.created_at)}</td></tr>)}</tbody></table></div>}</>
+      </> : tab === 'activity' ? <><div className="console-panel-heading"><div><h2>Recent changes</h2><p>Changes made in this admin panel (pages only opened are not listed).</p></div></div>{rows.length > 0 && <div className="console-table-wrap"><table className="console-table"><thead><tr><th>Who</th><th>What</th><th>When</th></tr></thead><tbody>
+        {rows.filter((row) => !isReadAction(row.action)).map((row) => <tr key={row.id}><td><span className="console-person"><span className="console-avatar" aria-hidden="true">{String(row.actor || '?')[0].toUpperCase()}</span>{row.actor}</span></td><td>{actionLabel(row.action)}</td><td className="console-nowrap">{fdatetime(row.created_at)}</td></tr>)}</tbody></table></div>}</>
         : <><p>Tax and delivery charges on delivered orders, grouped by zone.</p>
           {rows.length ? <div className="console-table-wrap"><table className="console-table"><thead><tr><th>Zone</th><th>Orders</th><th>Delivery charges</th><th>Tax</th></tr></thead><tbody>
           {rows.map((row) => <tr key={row.area}><td>{row.area}</td><td>{row.orders}</td><td>{money(row.shipping, 'BDT')}</td><td>{money(row.tax, 'BDT')}</td></tr>)}</tbody></table></div> : <p>No delivered orders yet.</p>}</>}

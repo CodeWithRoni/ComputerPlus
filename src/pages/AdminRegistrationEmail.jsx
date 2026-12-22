@@ -66,7 +66,7 @@ export default function AdminRegistrationEmail({ settings, shop, busy, upload, s
       {output && <>
         <p className="console-email-subject"><strong>Subject</strong> {output.subject}</p>
         <iframe title="Registration email preview" sandbox="" srcDoc={preview} />
-        <p>{canPublish ? 'Save changes, then choose Publish to Supabase to update the live signup email.' : 'To activate this template, copy the subject and HTML into Supabase Authentication → Email Templates → Confirm signup, then save there.'}</p>
+        <p>{canPublish ? 'Save changes, then choose Publish to Supabase to update the live signup email.' : 'Saved changes are used for every new signup email (when email is on in Settings → Email & SMS).'}</p>
         <div className="console-row-actions">
           <button type="button" className="btn" onClick={() => copy(output.subject, 'Subject')}>Copy subject</button>
           <button type="button" className="btn" onClick={() => copy(output.html, 'HTML')}>Copy HTML</button>

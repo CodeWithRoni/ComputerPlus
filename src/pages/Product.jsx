@@ -35,7 +35,7 @@ export default function Product({ session }) {
       <div className="crumbs"><Link to="/">Home</Link> › <Link to="/products">Products</Link>{group && <> › <Link to={`/products?g=${group.id}`}>{group.name}</Link></>}{cat && <> › <Link to={`/products?g=${group.id}&c=${cat.id}`}>{cat.name}</Link></>}</div>
       <div className="pdp">
         <div className="gallery">
-          <Photo product={p} id={images[pic] || undefined} width={1000} alt={`${p.name}${images.length > 1 ? ` — picture ${pic + 1}` : ''}`} />
+          <Photo product={p} id={images[pic] || undefined} width={1000} alt={pic === 0 && p.seo?.image_alt ? p.seo.image_alt : `${p.name}${images.length > 1 ? ` — picture ${pic + 1}` : ''}`} />
           {images.length > 1 && <div className="thumbs">{images.map((img, i) => <button type="button" key={img} className={i === pic ? 'on' : ''} onClick={() => setPic(i)} aria-label={`Picture ${i + 1}`}><Photo product={p} id={img} width={160} alt="" /></button>)}</div>}
         </div>
         <div className="pdp-info">

@@ -1,4 +1,5 @@
 import { ShipmentEditor } from './AdminCommerce';
+import { paymentMethod, paymentState } from '../lib/adminLabels';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import { money, fdatetime } from '../lib/format';
@@ -117,42 +118,47 @@ export function OrderPreview({ order, close, statuses, updateStatus, busy, call,
     if (order.payment === 'online') call('payments', { order_no: order.order_no }).then((rows) => { if (active) setPayments(rows); }).catch(() => {});
     return () => { active = false; clearTimeout(timer); };
   }, [order, call]);
-  return <dialog ref={dialog} className="console-order-drawer" aria-labelledby="order-preview-title" onClose={close}>
-    <div className="console-panel-heading">
-      <h2 id="order-preview-title">{order?.order_no || 'Order details'}</h2>
-      <button type="button" className="btn" onClick={close}>Close</button>
+  const [state, tone] = paymentState(order?.payment_status);
+  return <dialog ref={dialog} className="console-order-drawer console-sheet console-sheet-narrow" aria-labelledby="order-preview-title" onClose={close}>
+    <div className="console-sheet-form">
+      <header className="console-sheet-head">
+        <div><h2 id="order-preview-title">{order?.order_no || 'Order details'}</h2>
+          {order && <p>{fdatetime(order.created_at)} · <span className={`console-status console-status-${order.status}`}>{statuses[order.status]}</span></p>}</div>
+        <button type="button" className="btn" onClick={close}>Close</button>
+      </header>
+      {order && <div className="console-sheet-body console-order-body">
+        <div className="order-summary">
+          <section className="editor-card"><h3>Customer</h3>
+            <p className="order-lines"><b>{order.name}</b><a href={`tel:${order.phone}`}>{order.phone}</a><span>{order.address}</span></p></section>
+          <section className="editor-card"><h3>Payment</h3>
+            <p className="order-lines"><b>{money(order.total, 'BDT')}</b><span>{paymentMethod(order.payment)}</span><span><span className={`console-badge console-badge-${tone}`}>{state}</span></span></p></section>
+        </div>
+        <section className="editor-card"><h3>Order status</h3>
+          <label className="field"><span>Change status (the customer gets an SMS)</span>
+            <select value={order.status} disabled={busy} onChange={(event) => updateStatus(order, event.target.value)}>
+              {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select></label>
+          {details && <ol className="order-timeline">{details.log.map(({ status, at }, index) => <li key={index}><b>{statuses[status] || status}</b><small>{fdatetime(at)}</small></li>)}</ol>}
+        </section>
+        {error && <p className="console-alert" role="alert">{error}</p>}
+        {!details && !error && <p role="status" className="muted">Loading order details…</p>}
+        {details && <section className="editor-card"><h3>Items</h3>
+          <table className="console-table order-items"><tbody>{details.items.map((item, index) => <tr key={index}><td>{item.name}</td><td className="console-nowrap">× {item.qty}</td><td className="console-nowrap">{item.total != null ? money(item.total, 'BDT') : ''}</td></tr>)}</tbody></table>
+        </section>}
+        <section className="editor-card"><ShipmentEditor order={order} call={call} onSaved={onShipmentSaved} /></section>
+        {payments && <section className="editor-card"><h3>Online payment attempts</h3>
+          {payments.length ? <ul className="console-messages">{payments.map((p) => <li key={p.tran_id} className={p.status === 'paid' ? 'ok' : p.status === 'started' ? '' : 'bad'}>
+            {p.tran_id} · {money(p.amount, 'BDT')} · {p.status}{p.card_type ? ` · ${p.card_type}` : ''}{p.bank_tran_id ? ` · bank ref ${p.bank_tran_id}` : ''}
+            {p.risk ? ' · ⚠ risky, check before sending' : ''}{p.detail ? ` · ${p.detail}` : ''} · {fdatetime(p.updated_at)}
+          </li>)}</ul> : <p className="muted">The customer has not opened the payment page yet.</p>}
+        </section>}
+        {messages && <section className="editor-card"><h3>Messages to the customer</h3>
+          {messages.length ? <ul className="console-messages">{messages.map((m, index) => <li key={index} className={m.ok ? 'ok' : 'bad'}>
+            {m.channel === 'sms' ? 'SMS' : 'Email'} · {statuses[m.step] || m.step} · {m.recipient} · {m.ok ? 'sent' : `failed: ${m.error}`} · {fdatetime(m.created_at)}
+          </li>)}</ul> : <p className="muted">No email or SMS sent for this order. Turn them on in Settings → Email &amp; SMS.</p>}
+        </section>}
+      </div>}
     </div>
-    {order && <>
-      <p><strong>{order.name}</strong><br />{order.phone}<br />{order.address}</p>
-      <p>{order.payment} · {order.payment_status} · {money(order.total, 'BDT')}</p>
-      <label className="field"><span>Fulfillment status</span>
-        <select value={order.status} disabled={busy} onChange={(event) => updateStatus(order, event.target.value)}>
-          {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-        </select>
-      </label>
-      <ShipmentEditor order={order} call={call} onSaved={onShipmentSaved} />
-      {error && <p className="console-alert" role="alert">{error}</p>}
-      {!details && !error && <p role="status">Loading order details…</p>}
-      {details && <>
-        <h3>Items</h3>
-        <ul>{details.items.map((item, index) => <li key={index}>{item.name} × {item.qty}</li>)}</ul>
-        <h3>Status timeline</h3>
-        <ol>{details.log.map(({ status, at }, index) => <li key={index}>{statuses[status] || status} · {fdatetime(at)}</li>)}</ol>
-      </>}
-      {payments && <>
-        <h3>Online payment attempts</h3>
-        {payments.length ? <ul className="console-messages">{payments.map((p) => <li key={p.tran_id} className={p.status === 'paid' ? 'ok' : p.status === 'started' ? '' : 'bad'}>
-          {p.tran_id} · {money(p.amount, 'BDT')} · {p.status}{p.card_type ? ` · ${p.card_type}` : ''}{p.bank_tran_id ? ` · bank ref ${p.bank_tran_id}` : ''}
-          {p.risk ? ' · ⚠ risky, check before sending' : ''}{p.detail ? ` · ${p.detail}` : ''} · {fdatetime(p.updated_at)}
-        </li>)}</ul> : <p className="muted">The customer has not opened the payment page yet.</p>}
-      </>}
-      {messages && <>
-        <h3>Messages to the customer</h3>
-        {messages.length ? <ul className="console-messages">{messages.map((m, index) => <li key={index} className={m.ok ? 'ok' : 'bad'}>
-          {m.channel === 'sms' ? 'SMS' : 'Email'} · {statuses[m.step] || m.step} · {m.recipient} · {m.ok ? 'sent' : `failed: ${m.error}`} · {fdatetime(m.created_at)}
-        </li>)}</ul> : <p className="muted">No email or SMS sent for this order. Set SMS_URL or SMTP_URL on the server to send them.</p>}
-      </>}
-    </>}
   </dialog>;
 }
 

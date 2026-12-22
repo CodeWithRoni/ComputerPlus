@@ -190,6 +190,16 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
             throw new Error('Choose valid PC Builder specifications');
           details.pc_specs = { slot, socket, memory, ...(watts !== null ? { watts } : {}) };
         }
+        if (Object.hasOwn(p, 'seo')) {
+          const seo = p.seo && typeof p.seo === 'object' ? p.seo : {};
+          const clean = (value, max, label) => {
+            const text = String(value ?? '').replace(/\s+/g, ' ').trim();
+            if (text.length > max) throw new Error(`${label} can be up to ${max} characters`);
+            return text;
+          };
+          details.seo = { title: clean(seo.title, 70, 'SEO title'), description: clean(seo.description, 170, 'Meta description'),
+            keyword: clean(seo.keyword, 60, 'Focus keyword'), image_alt: clean(seo.image_alt, 125, 'Image alt text') };
+        }
         if (Object.hasOwn(p, 'gallery')) {
           if (!Array.isArray(p.gallery) || p.gallery.length > 8) throw new Error('A product can have up to 8 more pictures');
           details.gallery = [...new Set(p.gallery.map((link) => httpsUrl(link)).filter(Boolean))];
@@ -286,7 +296,9 @@ export function createHandler(env, db, auth, consoleData, upload, extensions) {
         const result = feedbackOperation ? await extensions.feedback.admin(feedbackOperation, payload, identity.id)
           : commerceOperation ? await extensions.commerceAdmin(commerceOperation, payload, identity.id)
           : operation ? await extensions.workspace(operation, payload, identity.id) : await admin(action, payload, identity.id);
-        if (!readonly && operation !== 'list' && (!commerceOperation || ['saveInventory', 'saveShipment'].includes(commerceOperation))) {
+        // Only changes go in the activity log, not pages being opened.
+        const lookOnly = /\.(get|available|refresh)$/.test(action) || (action === 'admin.couriers.test');
+        if (!readonly && !lookOnly && operation !== 'list' && (!commerceOperation || ['saveInventory', 'saveShipment'].includes(commerceOperation))) {
           await extensions.workspace('audit', { action }, identity.id).catch((error) => console.error(error.code || error.message));
         }
         return ok(result);

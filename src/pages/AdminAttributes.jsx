@@ -68,8 +68,9 @@ export default function AdminAttributes({ attributes, busy, Icon, changeAttribut
 
 export function ProductAttributes({ attributes, selected, busy, change }) {
   const available = attributes.filter((attribute) => attribute.values.length);
-  return <fieldset className="console-wide product-attributes">
-    <legend>Attributes &amp; Variants</legend>
+  return <section className="editor-card product-attributes">
+    <h3>Specifications &amp; filters</h3>
+    <p className="muted">Tick what this product has. These show in the specification table, the key features and the shop filters.</p>
     {available.length ? available.map((attribute) => <div key={attribute.id} className="product-attribute-group" role="group" aria-label={attribute.name}>
       <strong>{attribute.name}</strong>
       <div className="product-attribute-options">
@@ -79,6 +80,6 @@ export function ProductAttributes({ attributes, selected, busy, change }) {
           {name}
         </label>)}
       </div>
-    </div>) : <p>Create attributes and options in Categories &amp; Subcategories to select them here.</p>}
-  </fieldset>;
+    </div>) : <p>Create attributes and options in Products → Categories &amp; Brands to select them here.</p>}
+  </section>;
 }

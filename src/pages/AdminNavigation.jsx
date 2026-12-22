@@ -1,19 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 
+// The menu, in the order a shop works: sell (orders, products, customers), grow (marketing, content),
+// measure (reports), then set up (settings, team, system). Page ids stay the same; only labels and order change.
 const sections = [
-  ['dashboard', 'Dashboard', [['overview', 'Overview'], ['monitoring', 'Live Activity']]],
-  ['catalog', 'Catalog', [['products', 'Products & Inventory'], ['taxonomy', 'Categories'], ['feedback', 'Reviews & Questions']]],
-  ['orders', 'Orders', [['orders', 'All Orders'], ['documents', 'Invoices & Packing Slips'], ['returns', 'Returns & Exchanges']]],
-  ['crm', 'Customers', [['customers', 'Directory'], ['segments', 'Segments'], ['tickets', 'Support Tickets']]],
-  ['marketing', 'Marketing', [['coupons', 'Coupons'], ['flashDeal', 'Flash Deal'], ['banners', 'Storefront Banners'], ['campaigns', 'Email & SMS Campaigns']]],
-  ['content', 'Content', [['pages', 'Pages'], ['articles', 'Articles'], ['media', 'Media Library'], ['footer', 'Footer Settings']]],
-  ['financials', 'Finance', [['reports', 'Sales Reports'], ['taxShipping', 'Tax & Shipping Report'], ['ledger', 'Payment Ledger'], ['payouts', 'Payouts']]],
-  ['settings', 'Settings', [['settings', 'General Settings'], ['messaging', 'Email & SMS Gateway'], ['registrationEmail', 'Signup Email'], ['gateways', 'Payment Gateways'], ['couriers', 'Courier Services'], ['shipping', 'Delivery Zones'], ['taxRules', 'Tax Rules'], ['notifications', 'Notifications']]],
-  ['access', 'Access & Security', [['adminUsers', 'Administrators'], ['roles', 'Roles & Permissions'], ['activity', 'Activity Logs']]],
-  ['maintenance', 'Maintenance', [['health', 'System Health'], ['backup', 'Backup & Restore'], ['cache', 'Storefront Cache']]],
+  ['dashboard', 'Dashboard', [['overview', 'Overview'], ['monitoring', 'Live Activity']], 'Store'],
+  ['orders', 'Orders', [['orders', 'All Orders'], ['returns', 'Returns & Exchanges'], ['documents', 'Invoices & Packing Slips']], 'Store'],
+  ['catalog', 'Products', [['products', 'All Products'], ['taxonomy', 'Categories & Brands'], ['feedback', 'Reviews & Questions']], 'Store'],
+  ['crm', 'Customers', [['customers', 'All Customers'], ['segments', 'Segments'], ['tickets', 'Support Tickets']], 'Store'],
+  ['marketing', 'Marketing', [['coupons', 'Coupons'], ['flashDeal', 'Flash Deal'], ['banners', 'Homepage Banners'], ['campaigns', 'Campaigns']], 'Grow'],
+  ['content', 'Content', [['pages', 'Pages'], ['articles', 'Blog Articles'], ['media', 'Media Library'], ['footer', 'Footer']], 'Grow'],
+  ['financials', 'Reports', [['reports', 'Sales Reports'], ['ledger', 'Payments'], ['taxShipping', 'Tax & Delivery'], ['payouts', 'Payouts']], 'Grow'],
+  ['settings', 'Settings', [['settings', 'Store Settings'], ['gateways', 'Payment Methods'], ['shipping', 'Delivery Charges'], ['couriers', 'Couriers'],
+    ['taxRules', 'Tax'], ['messaging', 'Email & SMS'], ['registrationEmail', 'Signup Email'], ['notifications', 'Team Notes']], 'Setup'],
+  ['access', 'Team & Security', [['adminUsers', 'Administrators'], ['roles', 'Roles & Permissions'], ['activity', 'Activity Log']], 'Setup'],
+  ['maintenance', 'System', [['health', 'System Health'], ['backup', 'Backup & Restore'], ['cache', 'Storefront Cache']], 'Setup'],
 ];
 
 export const adminPageTitles = Object.fromEntries(sections.flatMap(([, , pages]) => pages));
+/** The menu group a page belongs to, for the page's breadcrumb. */
+export const adminPageGroup = Object.fromEntries(sections.flatMap(([, title, pages]) => pages.map(([id]) => [id, title])));
 
 export default function AdminNavigation({ current, select, Icon }) {
   const toggle = useRef(null);
@@ -39,7 +44,8 @@ export default function AdminNavigation({ current, select, Icon }) {
         setMobileOpen(false);
         toggle.current?.focus();
       }}>Close menu</button>
-      {sections.map(([id, title, pages]) => <section className="console-nav-group" key={id}>
+      {sections.map(([id, title, pages, area], index) => <section className="console-nav-group" key={id}>
+        {area !== sections[index - 1]?.[3] && <p className="console-nav-area">{area}</p>}
         <button className="console-nav-heading" type="button" aria-expanded={expanded === id} aria-controls={`admin-nav-${id}`}
           data-current={activeGroup === id} onClick={() => setExpanded((open) => open === id ? '' : id)}>
           <span className="console-nav-icon" data-group={id}><Icon name={`nav-${id}`} size={20} /></span><span className="console-nav-label">{title}</span><span className="console-chevron"><Icon name="chevron" size={14} /></span>

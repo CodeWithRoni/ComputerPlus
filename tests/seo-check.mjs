@@ -46,3 +46,23 @@ check('sitemap', sitemap.status === 200 && /xml/.test(sitemap.type) && sitemap.t
 const robots = await get('/robots.txt');
 check('robots.txt', robots.status === 200 && robots.text.includes('Disallow: /admin.html') && robots.text.includes('Sitemap: http://127.0.0.1:3001/sitemap.xml'));
 check('admin page still served', (await get('/admin.html')).text.includes('admin'));
+
+// SEO fields set on the product in the admin panel take over the automatic ones.
+const api = async (action, payload = {}, token) => {
+  const res = await fetch(base + '/api', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify({ action, payload }) });
+  const body = await res.json();
+  if (!body.ok) throw new Error(body.error);
+  return body.data;
+};
+const T = (await api('admin.sign_in', { login: 'admin', password: 'secret-pass' })).access_token;
+const loq = (await api('admin.products', {}, T)).find((p) => p.id === 'lenovo-loq-15');
+await api('admin.product.upsert', { product: { ...loq, seo: { title: 'Lenovo LOQ 15 RTX 4050 Gaming Laptop Best Price BD', description: 'Buy the Lenovo LOQ 15 with Core i5 and RTX 4050 in Bangladesh. Official warranty, fast delivery and EMI-free cash price.', keyword: 'lenovo loq 15', image_alt: 'Lenovo LOQ 15 front view' } } }, T);
+const custom = await get('/p/lenovo-loq-15');
+check('SEO title from the admin panel', title(custom.text) === 'Lenovo LOQ 15 RTX 4050 Gaming Laptop Best Price BD', title(custom.text));
+check('meta description from the admin panel', meta(custom.text, 'description').startsWith('Buy the Lenovo LOQ 15 with Core i5'));
+check('SEO fields kept when other fields are saved', (await api('admin.products', {}, T)).find((p) => p.id === 'lenovo-loq-15').seo.keyword === 'lenovo loq 15');
+let refused = '';
+try { await api('admin.product.upsert', { product: { ...loq, seo: { title: 'x'.repeat(71) } } }, T); } catch (e) { refused = e.message; }
+check('too long SEO title is refused', /up to 70 characters/.test(refused), refused);
+await api('admin.product.upsert', { product: { ...loq, seo: {} } }, T);
+check('empty SEO fields fall back to the automatic title', /Price in Bangladesh \| Computer Plus/.test(title((await get('/p/lenovo-loq-15')).text)));
