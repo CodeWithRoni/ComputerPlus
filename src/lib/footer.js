@@ -10,6 +10,7 @@ export function footerSettings(settings = {}, shop = {}) {
     locator_label: 'Order support', locator_title: 'Track your order', locator_url: '/track',
     company, address: shop.address || '', email_label: 'Email', email: shop.email || '',
     logo: settings.footer_logo || '',
+    payment_image: 'https://securepay.sslcommerz.com/public/image/SSLCommerz-Pay-With-logo-All-Size-01.png',
     links: [
       { label: 'All products', url: '/products' }, { label: 'Wishlist', url: '/wishlist' },
       { label: 'Track your order', url: '/track' },

@@ -31,6 +31,10 @@ export const imageSpecs = {
     title: 'Footer logo', width: 600, height: 180, shape: 'Wide (10 : 3)', formats: 'PNG or WebP with a transparent background',
     note: 'Shown 38 px tall and up to 180 px wide at the bottom of every page. The header logo file works here too.',
   },
+  payment_image: {
+    title: 'Footer payment methods picture', width: 1600, height: 180, shape: 'Very wide (about 9 : 1)', formats: 'PNG or WebP',
+    note: 'Shown in the middle of the footer\'s bottom bar. The SSLCommerz "Pay With" banner is set by default; clear the box to hide it.',
+  },
   email_logo: {
     title: 'Email logo or icon', width: 96, height: 96, shape: square, formats: 'PNG or JPG (many email apps do not show WebP or SVG)',
     note: 'Shown 48 × 48 px beside the shop name in emails sent to customers.',

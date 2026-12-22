@@ -44,6 +44,8 @@ export default function AdminFooter({ settings, shop, busy, save, upload }) {
     <section className="console-panel">
       <div className="console-panel-heading"><div><h2>Footer branding</h2><p>Upload a logo or paste an HTTPS image URL.</p></div></div>
       <ImageField label="Footer logo" spec={imageSpecs.footer_logo} value={draft.logo} busy={busy} upload={upload} onChange={(value) => change('logo', value)} />
+      <ImageField label="Payment methods picture (bottom of the footer)" spec={imageSpecs.payment_image} value={draft.payment_image} busy={busy} upload={upload}
+        onChange={(value) => change('payment_image', value)} />
     </section>
     <section className="console-panel">
       <div className="console-panel-heading"><div><h2>Footer navigation</h2><p>Use an HTTPS URL or a store page such as /products. Use the arrows to change the order.</p></div></div>

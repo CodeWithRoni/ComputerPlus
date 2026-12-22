@@ -64,7 +64,7 @@ export function cleanFooter(payload) {
     contact_heading: field('contact_heading'), support_hours: field('support_hours'), phone,
     locator_label: field('locator_label'), locator_title: field('locator_title'), locator_url: footerLink(payload.locator_url),
     company: field('company'), address: field('address', 450), email, email_label: field('email_label'),
-    logo: httpsUrl(payload.logo),
+    logo: httpsUrl(payload.logo), payment_image: httpsUrl(payload.payment_image),
     links: links.map((item) => ({
       label: String(item?.label || '').trim().slice(0, 100), url: footerLink(item?.url),
     })).filter(({ label, url }) => label && url),

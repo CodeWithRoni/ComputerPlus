@@ -325,3 +325,16 @@
   .sf-bottom { flex-direction: column; text-align: center; }
   .retail-shell .store-footer-v2 { margin-top: 32px; }
 }
+.sf-bottom { display: grid; grid-template-columns: 1fr auto 1fr; }
+.sf-bottom > :first-child { justify-self: start; }
+.sf-bottom > .sf-pay, .sf-bottom > .sf-powered { justify-self: end; }
+.sf-bottom > .sf-paybanner { justify-self: center; }
+.retail-shell .store-footer-v2 .sf-paybanner { display: block; width: min(720px, 52vw); padding: 6px 10px; border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / 25%); transition: transform .25s, box-shadow .25s; }
+.retail-shell .store-footer-v2 .sf-paybanner:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgb(0 0 0 / 35%); }
+.sf-paybanner img { display: block; width: 100%; height: auto; aspect-ratio: 5235 / 586; }
+@media (max-width: 900px) {
+  .sf-bottom { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .sf-bottom > * { justify-self: center !important; }
+  .sf-bottom > .sf-paybanner { order: -1; }
+  .retail-shell .store-footer-v2 .sf-paybanner { width: 100%; }
+}

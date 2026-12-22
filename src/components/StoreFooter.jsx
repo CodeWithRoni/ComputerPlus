@@ -77,9 +77,10 @@ export default function StoreFooter({ settings, shop, pages = [], blog = false }
       </div>
       <div className="sf-bottom">
         <span>{footer.copyright || `© ${new Date().getFullYear()} ${footer.company}. All rights reserved.`}</span>
+        {footer.payment_image && <div className="sf-paybanner"><img src={footer.payment_image} alt="Pay with cards, mobile banking and internet banking via SSLCommerz" loading="lazy" onError={(event) => { event.currentTarget.parentElement.hidden = true; }} /></div>}
         <span className="sf-pay" aria-label="Ways to pay">
           {shop?.cod && <span>Cash on delivery</span>}
-          {shop?.online && <span>Card / Mobile banking</span>}
+          {shop?.online && !footer.payment_image && <span>Card / Mobile banking</span>}
           {shop?.bkash?.enabled && <span>bKash</span>}
         </span>
         {footer.powered_by && (footer.powered_url ? <FooterLink className="sf-powered" url={footer.powered_url}>{footer.powered_by}</FooterLink> : <span className="sf-powered">{footer.powered_by}</span>)}
