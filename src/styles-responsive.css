@@ -92,3 +92,14 @@
   .retail-shell .pdp { grid-template-columns: minmax(0, 1fr); }
   .retail-shell .pdp .gallery { max-width: 380px; }
 }
+
+/* Product page like StarTech: picture smaller and centred in a 5/12 column */
+.retail-shell .pdp { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.retail-shell .pdp .gallery { display: grid; justify-items: center; gap: 12px; }
+.retail-shell .pdp .gallery > .photo { width: min(100%, 360px); max-height: none; padding: 10px; background: #fff; }
+.retail-shell .pdp .gallery .thumbs { justify-content: center; }
+@media (min-width: 1500px) { .retail-shell .pdp .gallery > .photo { width: min(100%, 400px); } }
+@media (max-width: 860px) {
+  .retail-shell .pdp { grid-template-columns: minmax(0, 1fr); }
+  .retail-shell .pdp .gallery > .photo { width: min(100%, 320px); }
+}
