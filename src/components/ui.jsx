@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { isOffer, saving } from '../lib/pcBuilder';
 import { useCompare, productSpecs, filterRank } from '../lib/compare';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { imageUrl } from '../lib/api';
 import { useShop } from '../lib/store';
 import { money } from '../lib/format';
 import {useFavorites} from '../lib/favorites';
 
 export const SearchIcon = () => <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>;
+const BoltIcon = () => <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.2 2 4.5 13.4h6.3L9.9 22l8.6-11.4h-6.3z" /></svg>;
 export const CartIcon = () => <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4" /><circle cx="18" cy="20" r="1.4" /><path d="M2.5 3.5h3l2.4 11.2a1.6 1.6 0 0 0 1.6 1.3h8.2a1.6 1.6 0 0 0 1.6-1.2L21 8H6.6" /></svg>;
 export const ThemeIcon = ({ dark }) => dark
   ? <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" /></svg>
@@ -65,6 +66,7 @@ export function keyFeatures(p, attributes = [], limit = 4) {
 
 export function ProductCard({ p, brand, currency }) {
   const add = useShop((s) => s.add);
+  const navigate = useNavigate();
   const attributes = useShop((s) => s.catalog.attributes);
   const liked=useFavorites(s=>s.ids.includes(p.id));
   const toggle=useFavorites(s=>s.toggle);
@@ -96,8 +98,9 @@ export function ProductCard({ p, brand, currency }) {
         </div>
         <div className="pcard-actions">
           {p.in_stock
-            ? <button type="button" className="btn btn-primary pcard-buy" onClick={() => add(p, 1)} aria-label={`Add ${p.name} to cart`}><CartIcon /> <span>Add to cart</span></button>
+            ? <button type="button" className="btn btn-primary pcard-buy" onClick={() => { add(p, 1); navigate('/checkout'); }} aria-label={`Buy ${p.name} now`}><BoltIcon /> <span>Buy now</span></button>
             : <span className="pcard-soldout"><StockBadge p={p} /></span>}
+          {p.in_stock && <button type="button" className="pcard-cart" onClick={() => add(p, 1)} aria-label={`Add ${p.name} to cart`} title="Add to cart"><CartIcon /></button>}
           <CompareButton p={p} className="pcard-compare" />
         </div>
       </div>

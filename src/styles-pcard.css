@@ -97,7 +97,8 @@
   .pcard.pcard .pcard-foot { padding: 8px 11px 11px; }
   .pcard.pcard .pcard-name { font-size: 13.5px; }
   .pcard.pcard .pcard-pricing .price { font-size: 17px; }
-  .pcard.pcard .pcard-actions .pcard-buy span { display: none; }
+  .pcard.pcard .pcard-compare { display: none; }
+  .pcard.pcard .pcard-actions .pcard-buy { padding: 0 8px; font-size: 13px; gap: 5px; }
   .pcard.pcard .pcard-features { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -260,3 +261,14 @@
 .promo-applied button:hover { color: #dc2626; }
 .promo-discount b, .promo-discount span { color: #15803d; }
 .req { color: #dc2626; }
+
+/* Card: Buy now, then cart and compare icon buttons */
+.pcard.pcard .pcard-actions { gap: 6px; }
+.pcard.pcard .pcard-cart {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; min-height: 0; padding: 0; align-self: stretch;
+  border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2); color: var(--muted); cursor: pointer;
+  transition: color .2s, border-color .2s, background-color .2s, transform .15s;
+}
+.pcard.pcard .pcard-cart svg { width: 19px; height: 19px; }
+.pcard.pcard .pcard-cart:hover { color: #f05a22; border-color: #f05a22; background: color-mix(in srgb, #f05a22 8%, var(--panel)); }
+.pcard.pcard .pcard-cart:active { transform: scale(.92); }
