@@ -67,6 +67,7 @@ export function keyFeatures(p, attributes = [], limit = 4) {
 export function ProductCard({ p, brand, currency }) {
   const add = useShop((s) => s.add);
   const navigate = useNavigate();
+  const inCart = useShop((s) => s.cart.find((line) => line.product_id === p.id)?.qty || 0);
   const attributes = useShop((s) => s.catalog.attributes);
   const liked=useFavorites(s=>s.ids.includes(p.id));
   const toggle=useFavorites(s=>s.toggle);
@@ -100,7 +101,8 @@ export function ProductCard({ p, brand, currency }) {
           {p.in_stock
             ? <button type="button" className="btn btn-primary pcard-buy" onClick={() => { add(p, 1); navigate('/checkout'); }} aria-label={`Buy ${p.name} now`}><BoltIcon /> <span>Buy now</span></button>
             : <span className="pcard-soldout"><StockBadge p={p} /></span>}
-          {p.in_stock && <button type="button" className="pcard-cart" onClick={() => add(p, 1)} aria-label={`Add ${p.name} to cart`} title="Add to cart"><CartIcon /></button>}
+          {p.in_stock && <button type="button" className="pcard-cart" data-in={inCart > 0} onClick={() => add(p, 1)} aria-label={`Add ${p.name} to cart${inCart ? `, ${inCart} in cart` : ''}`} title={inCart ? `${inCart} in cart — add one more` : 'Add to cart'}>
+            <CartIcon />{inCart > 0 && <span key={inCart} className="pcard-cart-count" aria-hidden="true">{inCart > 99 ? '99+' : inCart}</span>}</button>}
           <CompareButton p={p} className="pcard-compare" />
         </div>
       </div>

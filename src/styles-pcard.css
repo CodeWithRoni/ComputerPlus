@@ -338,3 +338,13 @@
   .sf-bottom > .sf-paybanner { order: -1; }
   .retail-shell .store-footer-v2 .sf-paybanner { width: 100%; }
 }
+.pcard.pcard .pcard-cart { position: relative; overflow: visible; }
+.pcard.pcard .pcard-cart[data-in="true"] { color: #f05a22; border-color: color-mix(in srgb, #f05a22 55%, var(--line)); background: color-mix(in srgb, #f05a22 8%, var(--panel)); }
+.pcard-cart-count {
+  position: absolute; top: -7px; right: -7px; display: grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px;
+  border: 2px solid var(--panel); border-radius: 999px; background: linear-gradient(135deg, #ff8a3d, #f05a22); color: #fff;
+  font-size: 10.5px; font-weight: 800; line-height: 1; box-shadow: 0 3px 8px rgb(240 90 34 / 40%);
+  animation: cart-pop .35s cubic-bezier(.2, 1.6, .4, 1);
+}
+@keyframes cart-pop { from { transform: scale(.3); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .pcard-cart-count { animation: none; } }
