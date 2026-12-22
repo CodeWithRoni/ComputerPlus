@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { RetailIcon } from './retail';
+import LiveSearch from './LiveSearch';
 import { brandTile, brandLogo, brandName } from '../lib/brand';
 import { CartIcon, SearchIcon } from './ui';
 import { useCompare } from '../lib/compare';
@@ -22,7 +23,7 @@ function fitDropdown(event) {
   menu.dataset.brandsLeft = right - previousShift + shift + columnWidth > viewport - 8;
 }
 
-export default function StoreHeader({ settings, name, departments, q, setQ, search, menuOpen, setMenuOpen, count, session, logout, signingOut, groups = [], brands = [], products = [] }) {
+export default function StoreHeader({ settings, name, departments, q, setQ, search, menuOpen, setMenuOpen, count, session, logout, signingOut, groups = [], brands = [], products = [], currency = 'BDT', theme, toggleTheme }) {
   const [expanded, setExpanded] = useState({});
   const comparing = useCompare((s) => s.ids.length);
   const [dismissed, setDismissed] = useState(false);
@@ -100,10 +101,8 @@ export default function StoreHeader({ settings, name, departments, q, setQ, sear
         setMenuOpen(false);
         setSearchOpen((open) => !open);
       }}>{searchOpen ? <RetailIcon name="close" size={21} /> : <SearchIcon />}</button>
-      <form id="store-search" className="retail-search" role="search" onSubmit={(event) => { search(event); setSearchOpen(false); }}>
-        <input ref={searchInput} type="search" value={q} onChange={(event) => setQ(event.target.value)} placeholder="Search products, brands or models" aria-label="Search products" />
-        <button type="submit" aria-label="Submit product search"><SearchIcon /></button>
-      </form>
+      <LiveSearch q={q} setQ={setQ} search={search} onDone={() => setSearchOpen(false)} inputRef={searchInput}
+        products={products} brands={brands} groups={groups} currency={currency} />
       <div className="retail-quick-actions">
         <Link to="/offers" className="retail-quick-action">
           <HeaderAction icon="gift" title="Offers" caption="Latest offers" />
@@ -122,6 +121,10 @@ export default function StoreHeader({ settings, name, departments, q, setQ, sear
         </Link>}
       </div>
       <Link to="/pc-builder" className="retail-builder-link">PC Builder</Link>
+      {toggleTheme && <button type="button" className="icon-btn retail-theme-toggle" onClick={toggleTheme}
+        aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
+        <RetailIcon name={theme === 'dark' ? 'sun' : 'moon'} size={20} />
+      </button>}
       <Link to="/compare" className="icon-btn retail-top-compare" aria-label={`Compare, ${comparing} product${comparing === 1 ? '' : 's'}`}>
         <RetailIcon name="compare" size={21} /><span className="cart-count" data-empty={comparing === 0} aria-hidden="true">{comparing}</span>
       </Link>

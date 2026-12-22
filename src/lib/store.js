@@ -6,6 +6,8 @@ import { API_URL } from '../config';
 const CART = `electronics_shop_cart:${API_URL}`;
 const CATALOG = `electronics_shop_catalog:${API_URL}`;
 const THEME = 'computerplus_theme';
+// The shop follows the device (dark or light) until the visitor picks a mode with the header button.
+export const systemTheme = () => (globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 
@@ -14,7 +16,7 @@ export const useShop = create((set, get) => ({
   loading: false,
   error: '',
   cart: read(CART, []), // [{ product_id, qty }]
-  theme: read(THEME, null) || 'light',
+  theme: read(THEME, null) || systemTheme(),
   toasts: [],
 
   clearCatalogCache() {
@@ -62,6 +64,7 @@ export const useShop = create((set, get) => ({
   remove(product_id) { const cart = get().cart.filter((l) => l.product_id !== product_id); write(CART, cart); set({ cart }); },
   clearCart() { write(CART, []); set({ cart: [] }); },
 
+  followDevice(theme) { if (!read(THEME, null)) set({ theme }); },
   toggleTheme() { const theme = get().theme === 'dark' ? 'light' : 'dark'; write(THEME, theme); set({ theme }); },
   toast(msg, kind = 'ok') {
     const id = Math.random().toString(36).slice(2);

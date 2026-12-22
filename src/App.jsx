@@ -67,7 +67,17 @@ function Shell() {
     document.addEventListener('visibilitychange', again);
     return () => document.removeEventListener('visibilitychange', again);
   }, [load]);
-  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b1823' : '#0b1938');
+  }, [theme]);
+  useEffect(() => {
+    const media = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!media) return undefined;
+    const change = () => useShop.getState().followDevice(media.matches ? 'dark' : 'light');
+    media.addEventListener('change', change);
+    return () => media.removeEventListener('change', change);
+  }, []);
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [location.pathname]);
   useEffect(() => {
     setMenuOpen(false);
@@ -100,7 +110,8 @@ function Shell() {
       {shop?.notice && shop.open && <div className="notice" role="note">{shop.notice}</div>}
       <AccountCallback />
       <StoreHeader settings={settings} name={shopName} departments={departments} q={q} setQ={setQ} search={search}
-        session={session} logout={logout} signingOut={signingOut} menuOpen={menuOpen} setMenuOpen={setMenuOpen} count={count} groups={catalog?.groups} brands={catalog?.brands} products={catalog?.products} />
+        session={session} logout={logout} signingOut={signingOut} menuOpen={menuOpen} setMenuOpen={setMenuOpen} count={count} groups={catalog?.groups} brands={catalog?.brands} products={catalog?.products}
+        currency={catalog?.shop?.currency} theme={theme} toggleTheme={toggleTheme} />
       <main>
         <div className="wrap">
           {!catalog ? (error ? <div className="closed"><b>The shop could not be loaded</b><p className="muted">{error}</p><button type="button" className="btn btn-primary" onClick={load}>Try again</button></div> : <Spinner label="Loading the shop" />)

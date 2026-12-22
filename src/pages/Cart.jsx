@@ -1,7 +1,48 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useShop, cartLines } from '../lib/store';
 import { money } from '../lib/format';
-import { Photo, Stepper, Empty } from '../components/ui';
+import { Photo, Stepper, Empty, CartIcon } from '../components/ui';
+import { isOffer, saving } from '../lib/pcBuilder';
+
+// Products that go well with what is in the cart: same department but another kind of item first
+// (a mouse for a keyboard), then the same kind, the same brand and current offers.
+function suggestionsFor(lines, products) {
+  const inCart = new Set(lines.map((l) => l.product_id));
+  const items = lines.map((l) => l.product).filter(Boolean);
+  if (!items.length) return [];
+  return products.filter((p) => p.in_stock && !inCart.has(p.id)).map((p) => {
+    let score = 0;
+    for (const item of items) {
+      if (p.group_id && p.group_id === item.group_id) score += p.category_id && p.category_id !== item.category_id ? 6 : 3;
+      if (p.brand_id && p.brand_id === item.brand_id) score += 2;
+    }
+    if (isOffer(p)) score += 1.5;
+    score += Math.min(Number(p.reviews || 0), 10) / 10;
+    return [score, p];
+  }).filter(([score]) => score > 0).sort((a, b) => b[0] - a[0]).slice(0, 6).map(([, p]) => p);
+}
+
+function CartSuggestions({ lines, catalog }) {
+  const add = useShop((s) => s.add);
+  const { shop, products } = catalog;
+  const list = suggestionsFor(lines, products);
+  if (!list.length) return null;
+  return <section className="cart-suggest" aria-labelledby="cart-suggest-title">
+    <h2 id="cart-suggest-title">You may also like</h2>
+    <p>People often buy these with the products in your cart.</p>
+    <ul>{list.map((p) => {
+      const off = saving(p);
+      return <li key={p.id}>
+        <Link to={`/p/${p.id}`} className="cart-suggest-photo" tabIndex={-1} aria-hidden="true"><Photo product={p} width={200} alt="" />{off && <span>-{off.percent}%</span>}</Link>
+        <div className="cart-suggest-body">
+          <Link to={`/p/${p.id}`} className="cart-suggest-name">{p.name}</Link>
+          <div className="cart-suggest-price"><b>{money(p.price, shop.currency)}</b>{isOffer(p) && <s>{money(p.compare_at_price, shop.currency)}</s>}</div>
+          <button type="button" className="btn cart-suggest-add" onClick={() => add(p, 1)} aria-label={`Add ${p.name} to cart`}><CartIcon /> Add to cart</button>
+        </div>
+      </li>;
+    })}</ul>
+  </section>;
+}
 
 export default function Cart() {
   const { catalog, cart, setQty, remove } = useShop();
@@ -16,6 +57,7 @@ export default function Cart() {
     <>
       <div className="page-title"><h1>Cart</h1><Link className="link" to="/products">Continue shopping</Link></div>
       <div className="two-col">
+        <div className="cart-main">
         <div className="card">
           {lines.map((l) => {
             const p = l.product;
@@ -34,6 +76,8 @@ export default function Cart() {
               </div>
             );
           })}
+        </div>
+        <CartSuggestions lines={lines} catalog={catalog} />
         </div>
         <aside className="card summary">
           <h2>Order summary</h2>
