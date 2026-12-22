@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { filterRank } from '../lib/compare';
 
 export default function AdminAttributes({ attributes, busy, Icon, changeAttribute }) {
   const [draft, setDraft] = useState(null);
@@ -66,20 +67,56 @@ export default function AdminAttributes({ attributes, busy, Icon, changeAttribut
   </section>;
 }
 
+// The product's specifications as a compact table: one row per attribute, the chosen values as chips,
+// and a dropdown to add more. Search and "only filled" keep long lists manageable.
 export function ProductAttributes({ attributes, selected, busy, change }) {
-  const available = attributes.filter((attribute) => attribute.values.length);
-  return <section className="editor-card product-attributes">
-    <h3>Specifications &amp; filters</h3>
-    <p className="muted">Tick what this product has. These show in the specification table, the key features and the shop filters.</p>
-    {available.length ? available.map((attribute) => <div key={attribute.id} className="product-attribute-group" role="group" aria-label={attribute.name}>
-      <strong>{attribute.name}</strong>
-      <div className="product-attribute-options">
-        {attribute.values.map(({ id, name }) => <label key={id}>
-          <input type="checkbox" checked={selected.includes(id)} disabled={busy} onChange={(event) =>
-            change(event.target.checked ? [...selected, id] : selected.filter((value) => value !== id))} />
-          {name}
-        </label>)}
+  const [query, setQuery] = useState('');
+  const [onlyFilled, setOnlyFilled] = useState(false);
+  const available = attributes.filter((attribute) => attribute.values.length)
+    .slice().sort((a, b) => filterRank(a.name) - filterRank(b.name) || a.name.localeCompare(b.name));
+  const chosen = new Set(selected);
+  const filledCount = available.filter((attribute) => attribute.values.some((v) => chosen.has(v.id))).length;
+  const term = query.trim().toLowerCase();
+  const rows = available.filter((attribute) => {
+    const filled = attribute.values.some((v) => chosen.has(v.id));
+    if (onlyFilled && !filled) return false;
+    return !term || attribute.name.toLowerCase().includes(term) || attribute.values.some((v) => v.name.toLowerCase().includes(term));
+  });
+  const add = (id) => id && change([...selected, id]);
+  const remove = (id) => change(selected.filter((value) => value !== id));
+
+  return <section className="editor-card product-specs" aria-labelledby="specs-title">
+    <div className="editor-card-head">
+      <div><h3 id="specs-title">Specifications &amp; filters</h3>
+        <p className="muted">Shown in the specification table, the key features and the shop filters.</p></div>
+      <span className="console-score console-score-ok">{filledCount} of {available.length} filled</span>
+    </div>
+    {available.length ? <>
+      <div className="specs-tools">
+        <div className="specs-search"><input type="search" value={query} placeholder="Find a specification, e.g. RAM or Ryzen" aria-label="Find a specification" onChange={(e) => setQuery(e.target.value)} /></div>
+        <div className="dash-toggle" role="group" aria-label="Show">
+          <button type="button" aria-pressed={!onlyFilled} onClick={() => setOnlyFilled(false)}>All</button>
+          <button type="button" aria-pressed={onlyFilled} onClick={() => setOnlyFilled(true)}>Filled ({filledCount})</button>
+        </div>
       </div>
-    </div>) : <p>Create attributes and options in Products → Categories &amp; Brands to select them here.</p>}
+      <div className="specs-table" role="table" aria-label="Specifications">
+        {rows.map((attribute) => {
+          const picked = attribute.values.filter((v) => chosen.has(v.id));
+          const rest = attribute.values.filter((v) => !chosen.has(v.id));
+          return <div className="specs-row" role="row" key={attribute.id} data-filled={picked.length > 0}>
+            <div className="specs-name" role="rowheader">{attribute.name}</div>
+            <div className="specs-values" role="cell">
+              {picked.map((v) => <span className="specs-chip" key={v.id}>{v.name}
+                <button type="button" disabled={busy} aria-label={`Remove ${attribute.name}: ${v.name}`} onClick={() => remove(v.id)}>×</button></span>)}
+              {rest.length > 0 && <select className="specs-add" value="" disabled={busy} aria-label={`Add ${attribute.name}`} onChange={(e) => add(e.target.value)}>
+                <option value="">{picked.length ? '+ Add another' : `Choose ${attribute.name.toLowerCase()}…`}</option>
+                {rest.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+              </select>}
+            </div>
+          </div>;
+        })}
+        {!rows.length && <p className="dash-empty">{onlyFilled ? 'Nothing filled in yet.' : 'No specification matches your search.'}</p>}
+      </div>
+    </> : <p className="muted">Create attributes and options in Products → Categories &amp; Brands to select them here.</p>}
   </section>;
 }
