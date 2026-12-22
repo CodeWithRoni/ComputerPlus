@@ -52,3 +52,43 @@
   .retail-header-v2 .retail-dock .retail-top-compare { display: none; }
 }
 .pcard.pcard .pcard-soldout { background: transparent; justify-content: flex-start; }
+
+/* Product page: compact sizes */
+.retail-shell .pdp { grid-template-columns: minmax(240px, min(36%, 420px)) minmax(0, 1fr); gap: clamp(20px, 2.4vw, 36px); padding: clamp(14px, 1.6vw, 22px); }
+.retail-shell .pdp .gallery > .photo { max-height: min(420px, calc(100vh - 230px)); }
+.retail-shell .pdp .thumbs button { width: 58px; height: 58px; }
+.retail-shell .pdp-info { display: grid; gap: 12px; align-content: start; }
+.retail-shell .pdp-info > * { margin-top: 0; margin-bottom: 0; }
+.retail-shell .pdp-info h1 { font-size: clamp(19px, 1.55vw, 24px); line-height: 1.25; }
+.retail-shell .pdp-chips { gap: 6px; margin: 0; }
+.retail-shell .pdp-chips > span { padding: 4px 10px; font-size: 12px; }
+.retail-shell .pdp-rating { font-size: 13px; }
+.retail-shell .pdp-pricebox { margin: 0; border-radius: 12px; }
+.retail-shell .pdp-pricebox > div { padding: 10px 14px; }
+.retail-shell .pdp-label { font-size: 10px; }
+.retail-shell .pdp-pricebox .pdp-price { font-size: clamp(22px, 2vw, 28px); }
+.retail-shell .pdp-pricebox-old s { font-size: 15px; }
+.retail-shell .pdp-pricebox-off b { font-size: 13px; padding: 2px 9px; }
+.retail-shell .pdp-pricebox-off span { font-size: 12px; }
+.retail-shell .pdp-info .pdp-features { margin: 0; padding: 12px 14px; border-radius: 12px; }
+.retail-shell .pdp-info .pdp-features h2 { margin-bottom: 8px; font-size: 14.5px; }
+.retail-shell .pdp-info .pdp-features ul { gap: 6px 16px; font-size: 13px; }
+.retail-shell .pdp-info .pdp-features li { padding-left: 22px; }
+.retail-shell .pdp-info .pdp-features li::before { width: 16px; height: 16px; font-size: 10px; }
+.retail-shell .pdp-info .pdp-features a { font-size: 12.5px; }
+.retail-shell .pdp-info .buy { gap: 8px; }
+.retail-shell .pdp-info .buy .btn-lg { height: 42px; min-height: 0; padding: 0 22px; font-size: 14.5px; }
+.retail-shell .pdp-info .buy .stepper button { height: 40px; width: 36px; }
+.retail-shell .pdp-info .buy .stepper input { min-height: 40px; width: 52px; }
+.retail-shell .pdp-tabs a { padding: 8px 16px; font-size: 13.5px; }
+.retail-shell .pdp-section h2 { font-size: 18px; }
+.retail-shell .spec-table td, .retail-shell .spec-table th { padding-block: 9px; font-size: 13.5px; }
+.retail-shell .pdp-sections { grid-template-columns: minmax(0, 1fr) 280px; }
+.retail-shell .pdp-tools .compare-toggle { min-height: 34px; padding: 0 12px; font-size: 12.5px; }
+.retail-shell .pdp-info .assure { gap: 8px; }
+.retail-shell .pdp-info .assure > div { padding: 9px 12px; font-size: 12px; }
+.retail-shell .pdp-info .assure b { font-size: 13px; }
+@media (max-width: 860px) {
+  .retail-shell .pdp { grid-template-columns: minmax(0, 1fr); }
+  .retail-shell .pdp .gallery { max-width: 380px; }
+}
